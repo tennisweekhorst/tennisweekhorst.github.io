@@ -386,6 +386,11 @@ html{scroll-padding-top:80px;scroll-behavior:smooth}
 .signup h2{color:var(--on-jaar)}
 .signup .intro p{max-width:46ch}
 .signup.is-dicht .alleen-open{display:none}
+.laadkaart{display:none}
+.signup.is-laden #formbox,.signup.is-laden #dichtbox{display:none}
+.signup.is-laden .laadkaart{display:flex;align-items:center;gap:14px;background:var(--surface);color:var(--ink-muted);border-radius:20px;padding:28px;font-weight:600}
+.laadbal{width:22px;height:22px;border-radius:50%;background:#D7EA2A;box-shadow:inset -4px -4px 0 rgba(0,0,0,.12);animation:laadHop .8s ease-in-out infinite alternate}
+@keyframes laadHop{from{transform:translateY(0)}to{transform:translateY(-8px)}}
 .dichtkaart{background:var(--surface);color:var(--ink);border-radius:20px;padding:clamp(24px,3.5vw,40px);display:flex;flex-direction:column;align-items:flex-start;gap:12px;box-shadow:0 18px 40px color-mix(in srgb,var(--ink) 14%,transparent);animation:dkIn .5s ease both}
 .dk-ico{width:56px;height:56px;fill:none;stroke:var(--jaar);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dk-label{background:var(--jaar-soft);color:var(--jaar);font:700 13px var(--display);padding:5px 12px;border-radius:999px}
@@ -432,7 +437,7 @@ details.risk summary{cursor:pointer;font-weight:700}
 @media(max-width:860px){.signup .wrap{grid-template-columns:1fr}}
 @media(max-width:520px){.grid2{grid-template-columns:1fr}}
 </style>
-<section class="band signup" id="inschrijven"><div class="wrap">
+<section class="band signup is-laden" id="inschrijven"><div class="wrap">
 <div class="intro">
 <h2 id="signuptitel">Meld je nu aan!</h2>
 <p class="alleen-open">Schrijf je hier direct in. Broertjes en zusjes meld je in één keer samen aan met "Nog een kind toevoegen". Vrienden die nog geen lid zijn, mogen ook mee.</p>
@@ -467,6 +472,7 @@ details.risk summary{cursor:pointer;font-weight:700}
 </form>
 <div class="done" id="donebox" hidden></div>
 </div>
+<div class="laadkaart" aria-live="polite"><span class="laadbal" aria-hidden="true"></span>Even kijken of de inschrijving open is…</div>
 <div class="dichtkaart" id="dichtbox" hidden>
 <svg class="dk-ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="10" width="34" height="31" rx="5"/><path d="M7 19h34M16 6v8M32 6v8"/><circle cx="24" cy="30" r="6.5"/><path d="M18.6 26.6c2.4 1.6 2.4 5.2 0 6.8M29.4 26.6c-2.4 1.6-2.4 5.2 0 6.8"/></svg>
 <span class="dk-label">Inschrijving 2027</span>
@@ -929,6 +935,7 @@ function applyOpen() {
   btn.textContent = (m === "wachtlijst" && !mine) ? "Aanmelden voor de wachtlijst" : "Inschrijving versturen";
   if (m === "dicht" && !mine) status.textContent = "De inschrijving is op dit moment gesloten.";
   const dicht = m === "dicht" && !mine;
+  document.querySelector(".signup").classList.remove("is-laden");
   document.querySelector(".signup").classList.toggle("is-dicht", dicht);
   $("formbox").hidden = dicht; $("dichtbox").hidden = !dicht;
   $("signuptitel").textContent = dicht ? "Inschrijven" : "Meld je nu aan!";
