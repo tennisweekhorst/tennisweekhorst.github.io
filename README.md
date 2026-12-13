@@ -1,6 +1,6 @@
 # Tennisweek Horst
 
-Website van de Tennisweek Horst (HTC Horst), de zomerweek voor kinderen van 5 tot 16 jaar.
+Website van de Tennisweek Horst (HTC Horst), de zomerweek voor kinderen van 5 tot 16 jaar. Te vinden op https://tennisweekhorst.nl.
 
 - `index.html` is de hele site.
 - `fotos/leiding/` bevat de foto's van de leiding.
