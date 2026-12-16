@@ -1,0 +1,22 @@
+name: Deploy Tennisweek website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:          # knop om handmatig te starten
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .             # map met je index.html
+      - uses: actions/deploy-pages@v4
