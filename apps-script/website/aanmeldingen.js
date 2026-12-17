@@ -320,8 +320,42 @@ function dashboard_() {
     try { uit.curve[j] = dashCurve_(SpreadsheetApp.openById(b.id).getSheetByName(b.blad), b, Number(j)); }
     catch (e) { uit.fouten.push("Aanmeldingen " + j); }
   });
+  uit.bestanden = DASH_BESTANDEN;
   return uit;
 }
+
+// Snelkoppelingen naar de verspreide Drive-bestanden (alleen zichtbaar na inloggen)
+const DASH_SHEET = id => "https://docs.google.com/spreadsheets/d/" + id + "/edit";
+const DASH_MAP = id => "https://drive.google.com/drive/folders/" + id;
+const DASH_DOC = id => "https://docs.google.com/document/d/" + id + "/edit";
+const DASH_FILE = id => "https://drive.google.com/file/d/" + id + "/view";
+const DASH_FORM = id => "https://docs.google.com/forms/d/" + id + "/edit";
+const DASH_BESTANDEN = [
+  { groep: "Inschrijvingen", items: [
+    ["Aanmeldingen 2027", DASH_SHEET("1N_yCQChscyFEGmsAycZAInXqNB752QCckxUCZR48b8c")],
+    ["Deelnemers 2026", DASH_SHEET("1OVR8FFxqGocSC6mN0FZVwYeL0sdpOxnt8fFhnrGbXjc")],
+    ["Tennisweek 2025", DASH_SHEET("1qS56nUE1ewID1CUtAKnSDKt13zIdLbdyFH5NPVVsv-I")],
+    ["Rijden naar uitjes", DASH_SHEET("1OCtlxh9uwJDtqrnrXftaJyQX6MOp5hyop6YyV-mVL4w")] ] },
+  { groep: "Geld", items: [
+    ["Financieel overzicht 2027", DASH_SHEET("1vQBEvLW8zkSIW9P8SWCytXodiAsVP8piFPQ2ukTsDLI")],
+    ["Bonnetjes 2027 (map)", DASH_MAP("1IBznc9ZH0UgAMjyflOD-A-fPmvSUc4PJ")],
+    ["Financieel overzicht 2026", DASH_SHEET("1uSYR9YmsKg3CR1TcPaf5UnId2x61AEXfkWxuq-efnvs")],
+    ["Bonnen en afschriften 2026 (map)", DASH_MAP("1sxGSP8vXxlAxLTvcJhEBkUkLksw6aZgw")],
+    ["Begroting 2026 (Excel)", DASH_FILE("1YGqFmtleSDd5lTmouMDs2LD8a06Qah6W")] ] },
+  { groep: "Terugblik", items: [
+    ["Terugblik 2026: antwoorden", DASH_SHEET("1GiBTOjR7ivfhtWqA4UZH3S8eeyGF9YoyVV12QdRv3SQ")],
+    ["Terugblik 2026: formulier", DASH_FORM("1abHeOq3YITsKTXXgEXl-n0PvAVJXukyR2gOsWokHzCU")],
+    ["Evaluatie 2026", DASH_DOC("1gpPPh_Vih7AyGGdP1u4e2AbONY-36lf8J6X-_290ZXQ")] ] },
+  { groep: "Week zelf", items: [
+    ["Programma 2026", DASH_FILE("1TEomZL-zi_nDNaj5HGT7UhVaXjfn4r45")],
+    ["Boodschappenlijstje", DASH_FILE("1C_eaoD6uoA_IqleLDiX1IecygiO9bmyK")],
+    ["Eigen risico verklaring", DASH_DOC("1-FXgTdSiE1IQL8sHCnYohg6oZO6F2NTpW2vuRcM9ohw")] ] },
+  { groep: "Foto's", items: [
+    ["Foto's 2026", DASH_MAP("1_IV8bFYhTZ9uhrLBH0VO3H1mjtej5v6W")],
+    ["Foto's 2025", DASH_MAP("1SAJhJn_i_OtYdtKAtxqFWeCvCdm2aDLl")],
+    ["Foto's 2024", DASH_MAP("1CWPepG-tnCTM9sgs6W3MkmQwTzIfQUdy")],
+    ["Map Tennisweek", DASH_MAP("1xryD_r6zaVg4jJxnbQHU5PD4LGu39jru")] ] },
+];
 
 const dashGetal_ = v => typeof v === "number" ? v : (Number(String(v).replace(/[^\d,-]/g, "").replace(",", ".")) || 0);
 const dashRond_ = n => Math.round(n * 100) / 100;
@@ -356,7 +390,20 @@ function dashFinancien_(ss) {
     const o = perPersoon[p] || (perPersoon[p] = { naam: p, bonnen: 0, totaal: 0 });
     o.bonnen++; o.totaal = dashRond_(o.totaal + dashGetal_(r[k("Bedrag")]));
   });
+  // Losse posten (geen kopjes of subtotalen) met begroot en echt
+  const posten = [];
+  let groep = "";
+  ov.slice(ov.findIndex(r => String(r[0]).trim() === "Post") + 1).forEach(r => {
+    const naam = String(r[0]), t = naam.trim();
+    if (!t) return;
+    if (/^(subtotaal|totaal|resultaat)/i.test(t)) return;
+    if (/^(nog overmaken|wie krijgt|controle|aantal regels)/i.test(t)) { groep = "stop"; return; }
+    if (groep === "stop") return;
+    if (!/^\s/.test(naam) && String(r[1]).trim() === "" && String(r[2]).trim() === "") { groep = t; return; }
+    posten.push({ groep, naam: t, begroot: dashRond_(dashGetal_(r[1])), echt: dashRond_(dashGetal_(r[2])) });
+  });
   return {
+    posten,
     inkomsten: paar("Subtotaal inkomsten"), uitgaven: paar("Totaal uitgaven"), resultaat: paar("RESULTAAT (inkomsten - uitgaven)"),
     onderdelen, leiding,
     bonnen: uitgaven.length,
