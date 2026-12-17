@@ -145,6 +145,7 @@ function doPost(e) {
       case "archief_opslaan": schrijfInstelling_("archief_" + Number(b.jaar), b.data); return json_({ ok: true });
       case "mailstatus": return json_(Object.assign({ ok: true }, mailStatus()));
       case "mailopnieuw": return json_(Object.assign({ ok: true }, opnieuwProberen()));
+      case "dashboard": return json_(Object.assign({ ok: true }, dashboard_()));
     }
     return json_({ ok: false, fout: "Onbekende actie." });
   } catch (err) {
@@ -289,4 +290,104 @@ function mailTekst_(html) {
     .replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, "$2: $1")
     .replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
     .replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+
+/* ===== Dashboard voor de leiding (actie "dashboard") =====
+ * Leest live uit de Drive-bestanden van de Tennisweek. Geeft alleen totalen terug:
+ * geen namen van kinderen, geen telefoonnummers, geen rekeningnummers. */
+const DASH_BRONNEN = {
+  fin: { 2026: "1uSYR9YmsKg3CR1TcPaf5UnId2x61AEXfkWxuq-efnvs", 2027: "1vQBEvLW8zkSIW9P8SWCytXodiAsVP8piFPQ2ukTsDLI" },
+  terugblik: { 2026: "1GiBTOjR7ivfhtWqA4UZH3S8eeyGF9YoyVV12QdRv3SQ" },
+  aanmelddata: {
+    2025: { id: "1qS56nUE1ewID1CUtAKnSDKt13zIdLbdyFH5NPVVsv-I", blad: "2025", kolom: 2, nummerKolom: 1 },
+    2026: { id: "1OVR8FFxqGocSC6mN0FZVwYeL0sdpOxnt8fFhnrGbXjc", blad: "Aanmeldingen 2026", kolom: 1 },
+  },
+};
+
+function dashboard_() {
+  const uit = { bijgewerkt: new Date().toISOString(), financien: {}, terugblik: {}, curve: {}, fouten: [] };
+  Object.keys(DASH_BRONNEN.fin).forEach(j => {
+    try { uit.financien[j] = dashFinancien_(SpreadsheetApp.openById(DASH_BRONNEN.fin[j])); }
+    catch (e) { uit.fouten.push("Financieel overzicht " + j); }
+  });
+  Object.keys(DASH_BRONNEN.terugblik).forEach(j => {
+    try { uit.terugblik[j] = dashTerugblik_(SpreadsheetApp.openById(DASH_BRONNEN.terugblik[j]).getSheets()[0]); }
+    catch (e) { uit.fouten.push("Terugblik " + j); }
+  });
+  Object.keys(DASH_BRONNEN.aanmelddata).forEach(j => {
+    const b = DASH_BRONNEN.aanmelddata[j];
+    try { uit.curve[j] = dashCurve_(SpreadsheetApp.openById(b.id).getSheetByName(b.blad), b, Number(j)); }
+    catch (e) { uit.fouten.push("Aanmeldingen " + j); }
+  });
+  return uit;
+}
+
+const dashGetal_ = v => typeof v === "number" ? v : (Number(String(v).replace(/[^\d,-]/g, "").replace(",", ".")) || 0);
+const dashRond_ = n => Math.round(n * 100) / 100;
+
+function dashFinancien_(ss) {
+  const ov = ss.getSheetByName("Overzicht").getRange("A1:D90").getValues();
+  const zoek = naam => ov.find(r => String(r[0]).trim().toLowerCase() === naam.toLowerCase());
+  const paar = naam => { const r = zoek(naam); return r ? { begroot: dashRond_(dashGetal_(r[1])), echt: dashRond_(dashGetal_(r[2])) } : null; };
+  const onderdelen = ["algemeen", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag"]
+    .map(d => Object.assign({ naam: d.charAt(0).toUpperCase() + d.slice(1) }, paar("Subtotaal " + d) || { begroot: 0, echt: 0 }));
+  // Blok "Nog overmaken aan leiding": alleen naam en bedrag, nooit het rekeningnummer
+  const leiding = [];
+  const start = ov.findIndex(r => /^(nog overmaken|wie krijgt)/i.test(String(r[0]).trim()));
+  if (start >= 0) {
+    for (let i = start + 1; i < ov.length; i++) {
+      const naam = String(ov[i][0]).trim();
+      if (/^totaal$/i.test(naam) || /^aantal regels/i.test(naam)) break;
+      if (!naam || /^naam$/i.test(naam)) continue;
+      const v = ov[i][1];
+      if (typeof v === "number" || /\d/.test(String(v)) || String(v).trim() === "-") leiding.push({ naam, bedrag: dashRond_(dashGetal_(v)) });
+    }
+  }
+  // Tab Bonnen: aantallen en wie wat heeft voorgeschoten
+  const bon = ss.getSheetByName("Bonnen").getDataRange().getValues(), kop = bon.shift().map(k => String(k).trim());
+  const k = n => kop.indexOf(n);
+  const regels = bon.filter(r => String(r[k("Bedrag")]).trim() !== "" && !/niet meetellen/i.test(String(r[k("Status")])));
+  const inkomst = /^(inschrijfgeld|bijdrage htc|over vorig jaar)$/i;
+  const uitgaven = regels.filter(r => !inkomst.test(String(r[k("Post")]).trim()));
+  const perPersoon = {};
+  uitgaven.forEach(r => {
+    const p = String(r[k("Betaald door")]).trim() || "Onbekend";
+    const o = perPersoon[p] || (perPersoon[p] = { naam: p, bonnen: 0, totaal: 0 });
+    o.bonnen++; o.totaal = dashRond_(o.totaal + dashGetal_(r[k("Bedrag")]));
+  });
+  return {
+    inkomsten: paar("Subtotaal inkomsten"), uitgaven: paar("Totaal uitgaven"), resultaat: paar("RESULTAAT (inkomsten - uitgaven)"),
+    onderdelen, leiding,
+    bonnen: uitgaven.length,
+    teControleren: regels.filter(r => /controleren/i.test(String(r[k("Status")]))).length,
+    perPersoon: Object.keys(perPersoon).map(p => perPersoon[p]).sort((a, b) => b.totaal - a.totaal),
+  };
+}
+
+function dashTerugblik_(sh) {
+  const rijen = sh.getDataRange().getValues(), kop = rijen.shift().map(k => String(k));
+  const kol = t => kop.findIndex(k => k.indexOf(t) >= 0);
+  const cijfers = rijen.map(r => Number(r[kol("cijfer")])).filter(n => n > 0);
+  const leukste = {};
+  rijen.forEach(r => String(r[kol("leukste")]).split(",").map(s => s.trim()).filter(Boolean).forEach(s => leukste[s] = (leukste[s] || 0) + 1));
+  const communicatie = kop.map((k, i) => ({ k, i })).filter(o => /\[.+\]/.test(o.k)).map(o => {
+    const t = { onderwerp: o.k.match(/\[(.+)\]/)[1], Top: 0, Prima: 0, "Kan beter": 0 };
+    rijen.forEach(r => { const v = String(r[o.i]).trim(); if (v in t) t[v]++; });
+    return t;
+  });
+  return {
+    reacties: rijen.length,
+    gemiddeld: cijfers.length ? Math.round(cijfers.reduce((a, b) => a + b, 0) / cijfers.length * 10) / 10 : null,
+    terug: rijen.filter(r => /^ja/i.test(String(r[kol("weer bij")]))).length,
+    leukste: Object.keys(leukste).map(n => ({ naam: n, aantal: leukste[n] })).sort((a, b) => b.aantal - a.aantal),
+    communicatie,
+  };
+}
+
+// Alleen de datums van aanmelden (dag van het jaar), geen namen
+function dashCurve_(sh, b, jaar) {
+  const w = sh.getDataRange().getValues().slice(1);
+  return w.filter(r => r[b.kolom - 1] instanceof Date && r[b.kolom - 1].getFullYear() === jaar && (!b.nummerKolom || String(r[b.nummerKolom - 1]).trim() !== ""))
+    .map(r => Math.floor((r[b.kolom - 1] - new Date(jaar, 0, 1)) / 864e5) + 1).sort((a, b) => a - b);
 }
