@@ -562,6 +562,7 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 .dt .pos{color:var(--green);font-weight:700}.dt .neg{color:#B3261E;font-weight:700}
 .dt small{color:var(--ink-muted)}
 .dleeg{font-size:14px;color:var(--ink-muted);padding:18px 0}
+.dopen{margin:0;padding-left:18px;font-size:14px;line-height:1.5}.dopen li{padding:3px 0}
 .dfiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .dfiles div{background:var(--surface);border-radius:20px;padding:16px 18px}
 .dfiles h4{font:700 14px var(--display);color:var(--ink-muted);margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em}
@@ -589,6 +590,10 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 
 <h3 class="dh">Geld</h3>
 <div class="dg">
+<div class="dc w8"><header><h4>Stand van de pot 2026</h4><div class="leg"><span><i style="background:var(--green)"></i>erbij</span><span><i style="background:var(--orange)"></i>eraf</span><span><i style="background:var(--jaar)"></i>stand</span></div></header><div id="ch-pot"></div></div>
+<div class="dc w4"><header><h4>Pot in cijfers</h4></header><div id="tb-pot"></div></div>
+<div class="dc w6"><header><h4>Nog van de rekening af</h4></header><div id="tb-nogaf"></div></div>
+<div class="dc w6"><header><h4>Open punten</h4></header><div id="tb-open"></div></div>
 <div class="dc w8"><header><h4>Begroot en echt per onderdeel</h4><div class="leg"><span><i style="background:var(--line)"></i>begroot</span><span><i style="background:var(--orange)"></i>echt</span></div><div class="seg" id="finjaar"></div></header><div id="ch-fin"></div></div>
 <div class="dc w4"><header><h4 id="t-geld">Nog verrekenen</h4></header><div id="tb-geld"></div></div>
 <div class="dc w6"><header><h4 id="t-posten">Grootste verschillen met de begroting</h4></header><div id="tb-posten"></div></div>
@@ -1271,7 +1276,8 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
       ["Betaald", eur(betaald), "", `nog open ${eur(kidsIn.length * prijs - betaald)}`],
       ["Woensdag slapen", kidsIn.filter(x => x.slapen === "ja").length, "", `${kidsIn.filter(x => x.slapen === "weet-niet").length} weet het nog niet`],
       ["Terugkomers", nu && nu.terug != null ? nu.terug : "–", "", ing.length ? "deden eerder mee" : "nog niemand aangemeld"],
-      ["Resultaat 2026", f26 ? eur(f26.resultaat.echt) : "–", "", f26 ? "begroot " + eur(f26.resultaat.begroot) : "", f26 ? (f26.resultaat.echt >= 0 ? "pos" : "neg") : ""],
+      f26 && f26.pot ? ["Pot 2026", eur(f26.pot.verwacht), "", "winst van de week " + eur(f26.pot.winst), "pos"]
+        : ["Resultaat 2026", f26 ? eur(f26.resultaat.echt) : "–", "", f26 ? "begroot " + eur(f26.resultaat.begroot) : "", f26 ? (f26.resultaat.echt >= 0 ? "pos" : "neg") : ""],
       ["Uitgaven " + START.getFullYear(), f27 ? eur(f27.uitgaven.echt) : "–", "", f27 ? "van " + eur(f27.uitgaven.begroot) + " begroot" : ""],
       ["Ouders 2026", tb && tb.gemiddeld != null ? tb.gemiddeld.toLocaleString("nl-NL") : "–", tb ? "/ 10" : "", tb ? `${tb.terug} van ${tb.reacties} komt terug` : ""],
     ];
@@ -1343,6 +1349,53 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
       if (r.echt) s.append(el("text", {x: cx + 2 + bw / 2, y: base - y(r.echt) - 6, "text-anchor": "middle", class: "v"}, eur(r.echt)));
       s.append(el("text", {x: cx, y: H - 6, "text-anchor": "middle"}, g > 80 ? r.naam : r.naam.slice(0, 2)));
     });
+  }
+
+  function pot() {
+    const b1 = $d("ch-pot"), b2 = $d("tb-pot"), b3 = $d("tb-nogaf"), b4 = $d("tb-open");
+    if (!dash) { [b1, b2, b3, b4].forEach(b => leeg(b, "Laden…")); return; }
+    const p = dash.financien[2026] && dash.financien[2026].pot;
+    if (!p) { [b1, b2, b3, b4].forEach(b => leeg(b, "–")); return; }
+    // Waterval: van beginsaldo naar verwachte pot
+    const stappen = [
+      ["Begin 2 juli", p.beginsaldo, "stand"], ["Inschrijfgeld binnen", p.bij, "plus"], ["Gepind", p.af, "min"],
+      ["Rekening 25 juli", p.eindsaldo, "stand"], ["Nog te betalen", -(p.nogAf || 0), "min"], ["Nog te ontvangen", p.nogBij || 0, "plus"],
+      ["Verwachte pot", p.verwacht, "stand"]];
+    if (p.huidig != null) stappen.push(["Nu op de rekening", p.huidig, "stand"]);
+    const H = 230, m = {t: 22, b: 40};
+    const [s, W] = svg(b1, H);
+    let loop = 0; const pts = stappen.map(([n, v, k]) => { const v0 = k === "stand" ? 0 : loop; const v1 = k === "stand" ? v : loop + v; loop = v1; return {n, v, k, lo: Math.min(v0, v1), hi: Math.max(v0, v1)}; });
+    const max = Math.max(1, ...pts.map(x => x.hi)), y = v => m.t + (1 - v / max) * (H - m.t - m.b), g = W / pts.length, bw = Math.min(56, g * 0.6);
+    s.append(el("line", {x1: 0, x2: W, y1: y(0), y2: y(0), stroke: "var(--line)"}));
+    pts.forEach((x, i) => {
+      const cx = (i + 0.5) * g, kl = x.k === "stand" ? "var(--jaar)" : x.k === "plus" ? "var(--green)" : "var(--orange)";
+      s.append(el("rect", {x: cx - bw / 2, y: y(x.hi), width: bw, height: Math.max(2, y(x.lo) - y(x.hi)), rx: 5, fill: kl}));
+      s.append(el("text", {x: cx, y: y(x.hi) - 6, "text-anchor": "middle", class: "v"}, (x.k === "plus" ? "+" : "") + eur(x.v)));
+      const w = x.n.split(" "), mid = Math.ceil(w.length / 2);
+      s.append(el("text", {x: cx, y: H - 22, "text-anchor": "middle"}, w.slice(0, mid).join(" ")));
+      s.append(el("text", {x: cx, y: H - 8, "text-anchor": "middle"}, w.slice(mid).join(" ")));
+    });
+    // Kerncijfers
+    const t = document.createElement("table"); t.className = "dt";
+    const rij = (n, v, cls, sub) => { const tr = t.insertRow(); const c = tr.insertCell(); c.textContent = n + (sub ? " " : ""); if (sub) { const sm = document.createElement("small"); sm.textContent = sub; c.appendChild(sm); } const td = tr.insertCell(); td.textContent = v; if (cls) td.className = cls; };
+    rij("Winst van de week", eur2(p.winst), p.winst >= 0 ? "pos" : "neg", "zonder geld van vorig jaar");
+    rij("Resultaat oude opzet", eur2(p.oudResultaat), "", "telt " + eur(p.overVorigJaar) + " vorig jaar mee");
+    rij("Verwachte pot", eur2(p.verwacht), "pos", "als alles betaald is");
+    rij("Nu op de rekening", p.huidig != null ? eur2(p.huidig) : "leeg", p.huidig != null ? "" : "neg");
+    if (p.verschil != null) rij("Verschil", eur2(p.verschil), Math.abs(p.verschil) < 1 ? "pos" : "neg", "nu min verwacht");
+    rij("HTC-bijdrage al in beginsaldo", p.htcInBegin || "–", "", eur(p.htc || 0));
+    rij("Later nog betaald", (p.nagekomenKinderen || 0) + " kinderen", "", eur(p.nagekomen || 0));
+    rij("Afschrift klopt", Math.abs(p.controle || 0) < 0.01 ? "ja" : eur2(p.controle), Math.abs(p.controle || 0) < 0.01 ? "pos" : "neg");
+    b2.replaceChildren(t);
+    // Nog van de rekening af
+    const t2 = document.createElement("table"); t2.className = "dt";
+    const open = p.betalers.filter(x => !x.af && x.bedrag);
+    if (!open.length) leeg(b3, "Alles is betaald.");
+    else { open.forEach(x => { const tr = t2.insertRow(); tr.insertCell().textContent = x.naam; tr.insertCell().textContent = eur2(x.bedrag); });
+      const tr = t2.insertRow(); const c = tr.insertCell(); c.innerHTML = "<b>Totaal</b>"; const td = tr.insertCell(); td.textContent = eur2(p.nogAf); td.className = "neg"; b3.replaceChildren(t2); }
+    // Open punten
+    if (!p.open.length) leeg(b4, "Geen open punten.");
+    else { const ul = document.createElement("ul"); ul.className = "dopen"; p.open.forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); }); b4.replaceChildren(ul); }
   }
 
   function geld() {
@@ -1480,7 +1533,7 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
 
   window.renderDash = () => {
     if (!$d("dash") || !$d("dash").offsetParent) return;
-    kpis(); curve(); jarenChart(); shirts(); leeftijd(); dagen(); fin(); geld(); posten(); voor(); leuk(); comm(); bestanden();
+    kpis(); curve(); jarenChart(); shirts(); leeftijd(); dagen(); pot(); fin(); geld(); posten(); voor(); leuk(); comm(); bestanden();
   };
   window.loadDash = async () => {
     $d("dashstat").textContent = "Laden…"; window.renderDash();
