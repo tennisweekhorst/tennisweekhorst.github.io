@@ -146,6 +146,9 @@ function doPost(e) {
       case "mailstatus": return json_(Object.assign({ ok: true }, mailStatus()));
       case "mailopnieuw": return json_(Object.assign({ ok: true }, opnieuwProberen()));
       case "dashboard": return json_(Object.assign({ ok: true }, dashboard_()));
+      case "punten": return json_({ ok: true, punten: leesPunten_() });
+      case "punt_opslaan": return json_({ ok: true, punten: puntOpslaan_(b.punt) });
+      case "punt_verwijderen": return json_({ ok: true, punten: puntVerwijderen_(b.id) });
     }
     return json_({ ok: false, fout: "Onbekende actie." });
   } catch (err) {
@@ -293,6 +296,43 @@ function mailTekst_(html) {
 }
 
 
+/* ===== Aandachtspunten van de leiding (actie "punten", "punt_opslaan", "punt_verwijderen") =====
+ * Staan in de tab "Aandachtspunten" van deze sheet, zodat je ze daar ook kunt lezen. */
+const PUNT_GEBIEDEN = ["Geld", "Inschrijvingen", "Week", "Ouders", "Algemeen"];
+const PUNT_START = [
+  ["Huidig saldo invullen", "Geld"], ["Datum HTC-bijdrage checken", "Geld"], ["5 nabetalers checken", "Geld"],
+  ["Bon Gossimijne (€ 221,50): wel of niet?", "Geld"], ["Clubrekening: wanneer betaald?", "Geld"],
+  ["Leiding terugbetalen", "Geld"], ["Bonnen op Controleren nalopen", "Geld"]];
+function puntenBlad_() {
+  const nieuw = !SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Aandachtspunten");
+  const sh = blad_("Aandachtspunten", ["id", "punt", "gebied", "klaar", "gemaakt op", "klaar op"]);
+  if (nieuw) PUNT_START.forEach(([t, g], i) => sh.appendRow(["p" + (Date.now() + i), t, g, false, new Date(), ""]));
+  return sh;
+}
+function leesPunten_() {
+  const r = puntenBlad_().getDataRange().getValues(); r.shift();
+  return r.filter(x => x[0]).map(x => ({ id: String(x[0]), tekst: String(x[1]), gebied: String(x[2] || "Algemeen"), klaar: x[3] === true || /^(true|ja)$/i.test(String(x[3])),
+    gemaakt: x[4] instanceof Date ? x[4].toISOString() : "", klaarOp: x[5] instanceof Date ? x[5].toISOString() : "" }));
+}
+function puntOpslaan_(p) {
+  p = p || {};
+  const tekst = tekst_(p.tekst, 140), gebied = PUNT_GEBIEDEN.indexOf(p.gebied) >= 0 ? p.gebied : "Algemeen", klaar = !!p.klaar;
+  const sh = puntenBlad_(), ids = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(x => String(x[0]));
+  const i = p.id ? ids.indexOf(String(p.id)) : -1;
+  if (i > 0) {
+    const oud = sh.getRange(i + 1, 4).getValue() === true;
+    sh.getRange(i + 1, 2, 1, 3).setValues([[veilig_(tekst || sh.getRange(i + 1, 2).getValue()), gebied, klaar]]);
+    if (klaar !== oud) sh.getRange(i + 1, 6).setValue(klaar ? new Date() : "");
+  } else if (tekst) sh.appendRow(["p" + Date.now(), veilig_(tekst), gebied, klaar, new Date(), ""]);
+  return leesPunten_();
+}
+function puntVerwijderen_(id) {
+  const sh = puntenBlad_(), ids = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(x => String(x[0]));
+  const i = ids.indexOf(String(id));
+  if (i > 0) sh.deleteRow(i + 1);
+  return leesPunten_();
+}
+
 /* ===== Dashboard voor de leiding (actie "dashboard") =====
  * Leest live uit de Drive-bestanden van de Tennisweek. Geeft alleen totalen terug:
  * geen namen van kinderen, geen telefoonnummers, geen rekeningnummers. */
@@ -321,6 +361,7 @@ function dashboard_() {
     catch (e) { uit.fouten.push("Aanmeldingen " + j); }
   });
   uit.bestanden = DASH_BESTANDEN;
+  try { uit.punten = leesPunten_(); } catch (e) { uit.fouten.push("Aandachtspunten"); }
   return uit;
 }
 
