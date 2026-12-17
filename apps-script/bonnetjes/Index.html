@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bonnetje scannen</title>
+<meta name="claude:search" content="Mobiele scan-app voor de leiding van de Tennisweek Horst om bonnetjes in te leveren. Je kiest wie je bent, maakt een foto van de bon, het bedrag, de datum en de winkel worden uitgelezen, en je kiest de dag en de post. Daaronder zie je je eigen bonnen en wat je nog terugkrijgt. In de huisstijl van de Tennisweek: groen, oranje en oceaanblauw.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@600;700;800&family=Open+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--surface:light-dark(#FFFFFF,#0F1E1D);--alt:light-dark(#F4F6F6,#172A28);--line:light-dark(#DDDDDD,#2C4240);
+--ink:light-dark(#10302E,#EEF4F3);--muted:light-dark(#4F5F5E,#A9BAB8);
+--green:light-dark(#005B56,#3FB3A9);--on-green:light-dark(#FFFFFF,#0F1E1D);
+--orange:light-dark(#F26F00,#FF8A2B);--on-orange:light-dark(#10302E,#0F1E1D);--orange-text:light-dark(#B54F00,#FF9F4D);
+--jaar:light-dark(#0B6E8A,#4CC3DB);--on-jaar:light-dark(#FFFFFF,#0F1E1D);--jaar-soft:light-dark(#DDF1F5,#123A44);--zon:#F2B705;
+--display:"Work Sans",system-ui,sans-serif;--sans:"Open Sans",system-ui,sans-serif;--r-md:12px;--r-lg:20px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.label{font:700 13px/16px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--jaar);color:var(--on-jaar);position:relative;overflow:hidden}
+header .wrap{padding-top:22px;padding-bottom:46px;position:relative;z-index:1}
+header .club{font:800 15px var(--display);color:var(--on-jaar);opacity:.9}
+header h1{font-size:34px;font-weight:800;margin-top:6px}
+header p{margin:6px 0 0;opacity:.92}
+header svg{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:40px}
+.mode{display:inline-block;margin-top:10px;background:var(--zon);color:#10302E;border-radius:6px;padding:0 8px;font:700 13px/22px var(--display)}
+</style>
+<header>
+  <div class="wrap">
+    <div class="club">HTC Horst · Tennisweek 2027</div>
+    <h1>Bonnetje scannen</h1>
+    <p>Foto maken, post kiezen, klaar. Het geld komt terug zodra de bon is gecontroleerd.</p>
+    <span class="mode" id="mode" hidden>Voorbeeld: er wordt niets echt opgeslagen</span>
+  </div>
+  <svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C60 6 110 38 200 22 S330 6 400 20 V40 H0Z" fill="var(--surface)"/></svg>
+</header>
+
+<style>
+main{display:flex;flex-direction:column;gap:22px;padding-bottom:40px}
+.card{background:var(--alt);border-radius:var(--r-lg);padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
+.num{flex:none;width:28px;height:28px;border-radius:999px;background:var(--jaar);color:var(--on-jaar);display:grid;place-items:center;font:800 15px var(--display)}
+.done .num{background:var(--green);color:var(--on-green)}
+.people{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px;scroll-snap-type:x mandatory}
+.person{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px;cursor:pointer;width:72px}
+.av{width:58px;height:58px;border-radius:999px;display:grid;place-items:center;background:var(--jaar-soft);color:var(--jaar);font:800 22px var(--display);border:3px solid transparent;transition:transform .15s}
+.person span{font-size:13px;font-weight:600;white-space:nowrap}
+.person[aria-pressed=true] .av{border-color:var(--jaar);background:var(--jaar);color:var(--on-jaar);transform:scale(1.06)}
+.person.pas .av{font-size:13px;letter-spacing:.02em}
+</style>
+<main class="wrap">
+
+<section class="card" id="s-wie">
+  <h2><span class="num">1</span> Wie heeft betaald?</h2>
+  <div class="people" id="people" role="group" aria-label="Wie heeft betaald"></div>
+</section>
+
+<style>
+.drop{position:relative;border:2px dashed var(--jaar);background:var(--jaar-soft);border-radius:var(--r-lg);min-height:200px;display:grid;place-items:center;text-align:center;padding:20px;overflow:hidden;cursor:pointer}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop strong{display:block;font:800 22px var(--display);color:var(--jaar);margin-top:8px}
+.drop small{color:var(--muted);font-size:14px}
+.cam{width:64px;height:64px;border-radius:999px;background:var(--jaar);display:grid;place-items:center;margin:0 auto}
+.cam svg{width:30px;height:30px}
+.shot{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center}
+.shot img{width:92px;height:122px;object-fit:cover;border-radius:12px;background:var(--line)}
+.bar{height:10px;border-radius:999px;background:var(--surface);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--jaar);border-radius:999px;transition:width .3s}
+.linkbtn{background:none;border:0;padding:6px 0;color:var(--orange-text);font-weight:700;cursor:pointer;text-decoration:underline;font-size:14px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs img{width:44px;height:58px;object-fit:cover;border-radius:8px}
+</style>
+<section class="card" id="s-foto">
+  <h2><span class="num">2</span> Foto van de bon</h2>
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="image/*" capture="environment" aria-label="Maak een foto van de bon">
+    <div>
+      <div class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="var(--on-jaar)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+      <strong>Scan je bon</strong>
+      <small>Leg hem plat, goed licht, hele bon in beeld</small>
+    </div>
+  </label>
+  <div class="shot" id="shot" hidden>
+    <img id="preview" alt="Foto van de bon">
+    <div>
+      <div id="ocrText" style="font-weight:600">Bon lezen…</div>
+      <div class="bar"><i id="ocrBar"></i></div>
+      <div class="thumbs" id="extra"></div>
+      <label class="linkbtn" style="display:inline-block;position:relative">+ Extra foto (lange bon)<input type="file" id="file2" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0"></label>
+      <button class="linkbtn" id="opnieuw" type="button" style="margin-left:12px">Opnieuw</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.fields .full{grid-column:1/-1}
+.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}
+.f input,.f textarea{font-size:16px;font-weight:400;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:var(--r-md);padding:11px 12px;width:100%}
+.f input:focus{border-color:var(--jaar);outline:none}
+.money{position:relative}
+.money input{font:800 30px var(--display);padding-left:40px;color:var(--ink)}
+.money b{position:absolute;left:14px;top:50%;transform:translateY(-50%);font:800 26px var(--display);color:var(--muted)}
+.auto{display:inline-block;background:var(--zon);color:#10302E;border-radius:6px;font-size:12px;font-weight:700;padding:0 6px;margin-left:6px}
+</style>
+<section class="card" id="s-gegevens">
+  <h2><span class="num">3</span> Klopt dit?</h2>
+  <div class="fields">
+    <label class="f full">Totaalbedrag <span><span class="auto" id="autoBedrag" hidden>van de bon gelezen</span></span>
+      <span class="money"><b>€</b><input id="bedrag" inputmode="decimal" autocomplete="off" placeholder="0,00"></span></label>
+    <label class="f">Datum<input id="datum" type="date"></label>
+    <label class="f">Winkel<input id="winkel" autocomplete="off" placeholder="Bijv. PLUS"></label>
+    <label class="f full">Wat is er gekocht?<input id="wat" autocomplete="off" placeholder="Fruit en drinken voor maandag"></label>
+  </div>
+</section>
+
+<style>
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.day{flex:none;border:2px solid var(--jaar);background:var(--surface);color:var(--jaar);border-radius:999px;padding:8px 16px;font:700 15px var(--display);cursor:pointer;min-height:44px}
+.day[aria-pressed=true]{background:var(--jaar);color:var(--on-jaar)}
+.posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.post{text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:var(--r-md);padding:12px;cursor:pointer;font-weight:600;min-height:52px;line-height:1.25}
+.post[aria-pressed=true]{border-color:var(--green);background:var(--green);color:var(--on-green)}
+.post small{display:block;font-weight:400;font-size:13px;opacity:.8;margin-top:2px}
+details summary{cursor:pointer;color:var(--orange-text);font-weight:700;font-size:14px;padding:4px 0}
+</style>
+<section class="card" id="s-post">
+  <h2><span class="num">4</span> Waarvoor was het?</h2>
+  <div class="days" id="days" role="group" aria-label="Dag"></div>
+  <div class="posts" id="posts" role="group" aria-label="Post"></div>
+  <details><summary>Opmerking toevoegen</summary>
+    <label class="f" style="margin-top:6px">Opmerking<textarea id="opm" rows="2" placeholder="Bijv. deel van deze bon is privé"></textarea></label>
+  </details>
+</section>
+
+<style>
+.send{position:sticky;bottom:0;z-index:5;background:var(--surface);margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.go{width:100%;height:58px;border:0;border-radius:var(--r-md);background:var(--orange);color:var(--on-orange);font:800 19px var(--display);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.go:disabled{background:var(--line);color:var(--muted);cursor:not-allowed}
+.need{font-size:14px;color:var(--muted);text-align:center;margin:8px 0 0}
+.err{background:#fde2e4;color:#9c0006;border-radius:var(--r-md);padding:10px 12px;font-size:14px}
+</style>
+<div class="send">
+  <button class="go" id="go" type="button" disabled>Bon versturen</button>
+  <p class="need" id="need">Kies wie, maak een foto en kies een post</p>
+  <p class="err" id="err" hidden></p>
+</div>
+
+<style>
+.mine h2{font-size:22px;font-weight:800}
+.sum{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.tile{background:var(--surface);border-radius:var(--r-md);padding:12px}
+.tile b{display:block;font:800 26px var(--display)}
+.tile.terug b{color:var(--orange-text)}
+.list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.row{background:var(--surface);border-radius:var(--r-md);padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.row strong{font-family:var(--display);font-size:16px}
+.row .amt{font:800 17px var(--display);text-align:right}
+.row small{color:var(--muted);font-size:13px}
+.st{justify-self:end;border-radius:6px;padding:0 8px;font-size:12px;font-weight:700;line-height:20px}
+.st.c{background:var(--zon);color:#10302E}.st.ok{background:var(--jaar-soft);color:var(--jaar)}.st.paid{background:var(--green);color:var(--on-green)}
+.empty{color:var(--muted);font-size:14px}
+</style>
+<section class="card mine" id="s-mine">
+  <h2 id="mineTitle">Mijn bonnen</h2>
+  <div class="sum">
+    <div class="tile"><span class="label">Ingeleverd</span><b id="tIn">€ 0,00</b></div>
+    <div class="tile terug"><span class="label">Krijg je nog terug</span><b id="tTerug">€ 0,00</b></div>
+  </div>
+  <ul class="list" id="list"></ul>
+</section>
+</main>
+
+<style>
+.ok-screen{position:fixed;inset:0;z-index:20;background:var(--green);color:var(--on-green);display:grid;place-items:center;text-align:center;padding:24px}
+.ok-screen .tick{width:96px;height:96px;border-radius:999px;background:var(--orange);display:grid;place-items:center;margin:0 auto 18px;animation:pop .35s ease-out}
+.ok-screen h2{font-size:34px;font-weight:800}
+.ok-screen p{margin:8px auto 22px;max-width:320px}
+.ok-screen button{height:52px;padding:0 26px;border-radius:var(--r-md);border:2px solid var(--on-green);background:transparent;color:var(--on-green);font:700 17px var(--display);cursor:pointer}
+@keyframes pop{from{transform:scale(.4)}to{transform:scale(1)}}
+</style>
+<div class="ok-screen" id="ok" hidden>
+  <div>
+    <div class="tick"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10302E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div>
+    <h2>Bon binnen!</h2>
+    <p id="okText"></p>
+    <button id="again" type="button">Nog een bon scannen</button>
+  </div>
+</div>
+
+<script>
+{
+const live = typeof google !== 'undefined' && google.script && google.script.run;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = n => '€ ' + Number(n || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const PAS = ['Clubpas', 'Clubrekening', 'PLUS-pas'];
+
+const DEMO = {
+  namen: ['Jans','Maartje','Niels','Bram','Tom','Floor','Clubpas','PLUS-pas','Clubrekening'],
+  groepen: [
+    {dag:'Algemeen', posten:['T-shirts en truien','Boodschappen','Eten & drinken leiding','Cadeautjes','Bedankje bardienst','Overige spullen','Benzine ouders']},
+    {dag:'Maandag', posten:['Clinic','Spelgroep-activiteit','Eieren gooien','Foto-speurtocht']},
+    {dag:'Dinsdag', posten:['Toverland']},
+    {dag:'Woensdag', posten:['Friet','Zwemmen','Alleskunner','Avondspellen']},
+    {dag:'Donderdag', posten:['Film / slagbal']},
+    {dag:'Vrijdag', posten:['Sanka-event','Zeskamp','Jump XL']}
+  ],
+  bonnen: [
+    {nr:1, datum:'2027-07-24', winkel:'PLUS', wat:'Fruit en drinken', bedrag:48.37, post:'Boodschappen', wie:'Tom', status:'Controleren', overgemaakt:'nee'},
+    {nr:2, datum:'2027-07-22', winkel:'Action', wat:'Prijsjes zeskamp', bedrag:23.85, post:'Zeskamp', wie:'Tom', status:'OK', overgemaakt:'ja'}
+  ]
+};
+
+const S = { cfg:null, wie:null, dag:'Algemeen', post:null, fotos:[], bonnen:[] };
+try { S.wie = localStorage.getItem('tw-bon-wie'); } catch(e) {}
+
+function call(fn, ...args) {
+  if (!live) return new Promise(r => setTimeout(() => r(demoApi[fn](...args)), 350));
+  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+}
+const demoApi = {
+  getConfig: () => DEMO,
+  mijnBonnen: wie => DEMO.bonnen.filter(b => b.wie === wie),
+  saveBon: b => { const nr = DEMO.bonnen.length + 1; DEMO.bonnen.unshift({...b, nr, status:'Controleren', overgemaakt: PAS.includes(b.wie) ? '' : 'nee'}); return {nr}; }
+};
+
+function initials(n) { return PAS.includes(n) ? n.replace('-pas','').replace('Club','Club ').trim() : n.slice(0,1); }
+
+function renderPeople() {
+  $('people').innerHTML = S.cfg.namen.map(n =>
+    `<button type="button" class="person${PAS.includes(n)?' pas':''}" data-n="${esc(n)}" aria-pressed="${n===S.wie}"><span class="av">${esc(initials(n))}</span><span>${esc(n)}</span></button>`).join('');
+  $('s-wie').classList.toggle('done', !!S.wie);
+}
+function renderDays() {
+  $('days').innerHTML = S.cfg.groepen.map(g =>
+    `<button type="button" class="day" data-d="${esc(g.dag)}" aria-pressed="${g.dag===S.dag}">${esc(g.dag)}</button>`).join('');
+  const g = S.cfg.groepen.find(g => g.dag === S.dag) || S.cfg.groepen[0];
+  $('posts').innerHTML = g.posten.map(p =>
+    `<button type="button" class="post" data-p="${esc(p)}" aria-pressed="${p===S.post}">${esc(p)}</button>`).join('');
+  $('s-post').classList.toggle('done', !!S.post);
+}
+function renderMine() {
+  $('mineTitle').textContent = S.wie ? 'Bonnen van ' + S.wie : 'Mijn bonnen';
+  const b = S.bonnen;
+  $('tIn').textContent = eur(b.reduce((s,x) => s + Number(x.bedrag||0), 0));
+  $('tTerug').textContent = eur(b.filter(x => x.overgemaakt === 'nee' && x.status !== 'Niet meetellen').reduce((s,x) => s + Number(x.bedrag||0), 0));
+  $('list').innerHTML = !S.wie ? '<li class="empty">Kies hierboven wie je bent.</li>'
+    : !b.length ? '<li class="empty">Nog geen bonnen ingeleverd.</li>'
+    : b.map(x => {
+        const st = x.overgemaakt === 'ja' ? ['paid','Terugbetaald'] : x.status === 'OK' ? ['ok','Goedgekeurd'] : x.status === 'Controleren' ? ['c','Wordt gecontroleerd'] : ['ok', x.status || '–'];
+        const d = x.datum ? String(x.datum).slice(0,10).split('-').reverse().join('-') : '';
+        return `<li class="row"><strong>${esc(x.winkel || x.wat)}</strong><span class="amt">${esc(eur(x.bedrag))}</span><small>${esc(x.post)} · ${esc(d)}</small><span class="st ${st[0]}">${esc(st[1])}</span></li>`;
+      }).join('');
+  if (PAS.includes(S.wie)) $('tTerug').parentElement.hidden = true; else $('tTerug').parentElement.hidden = false;
+}
+async function loadMine() { if (!S.wie) return renderMine(); try { S.bonnen = await call('mijnBonnen', S.wie); } catch(e) { S.bonnen = []; } renderMine(); }
+
+function check() {
+  const bedrag = parseBedrag($('bedrag').value);
+  const miss = [];
+  if (!S.wie) miss.push('wie');
+  if (!S.fotos.length) miss.push('een foto');
+  if (!(bedrag > 0)) miss.push('het bedrag');
+  if (!S.post) miss.push('een post');
+  $('go').disabled = miss.length > 0;
+  $('need').textContent = miss.length ? 'Nog nodig: ' + miss.join(', ') : 'Alles ingevuld';
+  $('s-gegevens').classList.toggle('done', bedrag > 0);
+  $('s-foto').classList.toggle('done', S.fotos.length > 0);
+}
+const parseBedrag = v => Number(String(v||'').replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}\b)/g,'').replace(',', '.'));
+
+/* foto verkleinen tot max 1600px JPEG */
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width*k); c.height = Math.round(img.height*k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      res(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = rej;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/* bon uitlezen */
+const WINKELS = ['PLUS','Jumbo','Albert Heijn','AH','Lidl','Aldi','Action','Kruidvat','HEMA','Intertoys','Toverland','Gamma','Praxis','Blokker','Xenos','Big Bazar','Wibra','Primera','Bruna','Hornbach','Etos','McDonald','Decathlon','Sligro','Makro','Hanos','Coolblue'];
+function parseBon(text) {
+  const lines = text.split(/\n/).map(l => l.trim()).filter(Boolean);
+  const amt = s => { const m = s.match(/(\d{1,4})[.,](\d{2})(?!\d)/g); return m ? m.map(x => Number(x.replace(',', '.'))) : []; };
+  let bedrag = null;
+  const key = /(totaal|te betalen|subtotaal|betaald|pin|bedrag|total)/i;
+  for (const l of lines) if (key.test(l) && !/btw|korting|wisselgeld|retour/i.test(l)) { const a = amt(l); if (a.length) { bedrag = Math.max(...a); if (/totaal|te betalen/i.test(l)) break; } }
+  if (bedrag == null) { const all = lines.flatMap(amt).filter(x => x < 5000); if (all.length) bedrag = Math.max(...all); }
+  let datum = null;
+  const dm = text.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b/);
+  if (dm) { let [_, d, m, y] = dm; if (y.length === 2) y = '20' + y; if (+m <= 12 && +d <= 31) datum = `${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`; }
+  const low = text.toLowerCase();
+  let winkel = WINKELS.find(w => new RegExp('\\b' + w.toLowerCase().replace(/ /g,'\\s*') + '\\b').test(low)) || '';
+  if (winkel === 'AH') winkel = 'Albert Heijn';
+  return { bedrag, datum, winkel };
+}
+let tess = null;
+function loadTess() {
+  if (tess) return tess;
+  tess = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js'; s.onload = () => res(window.Tesseract); s.onerror = rej; document.head.appendChild(s); });
+  return tess;
+}
+function setOcr(txt, pct) { $('ocrText').textContent = txt; $('ocrBar').style.width = pct + '%'; }
+async function lees(dataUrl) {
+  setOcr('Bon lezen…', 5);
+  let r;
+  if (!live) {
+    for (const p of [25, 55, 80, 100]) { await new Promise(x => setTimeout(x, 280)); setOcr('Bon lezen…', p); }
+    r = { bedrag: 48.37, datum: today(), winkel: 'PLUS' };
+  } else {
+    try {
+      const T = await loadTess();
+      const res = await T.recognize(dataUrl, 'nld', { logger: m => { if (m.status === 'recognizing text') setOcr('Bon lezen…', 10 + Math.round(m.progress * 90)); } });
+      r = parseBon(res.data.text);
+    } catch (e) { r = {}; }
+  }
+  const got = [];
+  if (r.bedrag && !$('bedrag').value) { $('bedrag').value = r.bedrag.toFixed(2).replace('.', ','); $('autoBedrag').hidden = false; got.push('bedrag'); }
+  if (r.datum) { $('datum').value = r.datum; got.push('datum'); }
+  if (r.winkel && !$('winkel').value) { $('winkel').value = r.winkel; got.push('winkel'); }
+  setOcr(got.length ? 'Gelezen: ' + got.join(', ') + '. Check hieronder.' : 'Niet alles gelezen, vul het even zelf in.', 100);
+  check();
+}
+
+async function addFoto(file, eerste) {
+  if (!file) return;
+  $('err').hidden = true;
+  const url = await shrink(file);
+  S.fotos.push(url);
+  if (eerste) { $('drop').hidden = true; $('shot').hidden = false; $('preview').src = url; lees(url); }
+  else $('extra').innerHTML = S.fotos.slice(1).map(u => `<img src="${u}" alt="Extra foto">`).join('');
+  check();
+}
+
+function reset() {
+  S.fotos = []; S.post = null;
+  ['bedrag','winkel','wat','opm'].forEach(id => $(id).value = '');
+  $('datum').value = today(); $('autoBedrag').hidden = true;
+  $('drop').hidden = false; $('shot').hidden = true; $('extra').innerHTML = ''; $('file').value = ''; $('file2').value = '';
+  renderDays(); check(); window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* events */
+$('people').addEventListener('click', e => { const b = e.target.closest('.person'); if (!b) return; S.wie = b.dataset.n; try { localStorage.setItem('tw-bon-wie', S.wie); } catch(x) {} renderPeople(); check(); loadMine(); });
+$('days').addEventListener('click', e => { const b = e.target.closest('.day'); if (!b) return; S.dag = b.dataset.d; renderDays(); });
+$('posts').addEventListener('click', e => { const b = e.target.closest('.post'); if (!b) return; S.post = b.dataset.p; renderDays(); check(); });
+$('file').addEventListener('change', e => addFoto(e.target.files[0], true));
+$('file2').addEventListener('change', e => { addFoto(e.target.files[0], false); e.target.value = ''; });
+$('opnieuw').addEventListener('click', () => { S.fotos = []; $('extra').innerHTML = ''; $('drop').hidden = false; $('shot').hidden = true; $('file').value = ''; check(); });
+['bedrag','datum','winkel'].forEach(id => $(id).addEventListener('input', () => { if (id === 'bedrag') $('autoBedrag').hidden = true; check(); }));
+$('again').addEventListener('click', () => { $('ok').hidden = true; reset(); });
+$('go').addEventListener('click', async () => {
+  const bon = { wie:S.wie, datum:$('datum').value || today(), winkel:$('winkel').value.trim(), wat:$('wat').value.trim(),
+    bedrag:parseBedrag($('bedrag').value), post:S.post, opm:$('opm').value.trim(), fotos:S.fotos };
+  $('go').disabled = true; $('go').textContent = 'Versturen…'; $('err').hidden = true;
+  try {
+    const r = await call('saveBon', bon);
+    $('okText').textContent = `Bon ${r.nr} (${eur(bon.bedrag)}, ${bon.post}) staat in het overzicht.` + (PAS.includes(bon.wie) ? '' : ' Je krijgt het terug zodra hij is gecontroleerd.');
+    $('ok').hidden = false;
+    loadMine();
+  } catch (e) {
+    $('err').textContent = 'Versturen lukte niet: ' + (e && e.message ? e.message : e) + '. Probeer het nog een keer.';
+    $('err').hidden = false;
+  }
+  $('go').textContent = 'Bon versturen'; check();
+});
+
+(async () => {
+  $('mode').hidden = !!live;
+  $('datum').value = today();
+  try { S.cfg = await call('getConfig'); } catch(e) { S.cfg = DEMO; }
+  if (S.wie && !S.cfg.namen.includes(S.wie)) S.wie = null;
+  renderPeople(); renderDays(); check(); loadMine();
+})();
+}
+</script>
+</body>
+</html>
