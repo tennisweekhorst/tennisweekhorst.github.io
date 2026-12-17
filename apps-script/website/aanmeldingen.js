@@ -297,7 +297,7 @@ function mailTekst_(html) {
  * Leest live uit de Drive-bestanden van de Tennisweek. Geeft alleen totalen terug:
  * geen namen van kinderen, geen telefoonnummers, geen rekeningnummers. */
 const DASH_BRONNEN = {
-  fin: { 2026: "1uSYR9YmsKg3CR1TcPaf5UnId2x61AEXfkWxuq-efnvs", 2027: "1vQBEvLW8zkSIW9P8SWCytXodiAsVP8piFPQ2ukTsDLI" },
+  fin: { 2026: "1g2z8xZNfSnGZrwGG6aQR5o_hgG2fRe8DqxACxQY0q1o", 2027: "1vQBEvLW8zkSIW9P8SWCytXodiAsVP8piFPQ2ukTsDLI" },
   terugblik: { 2026: "1GiBTOjR7ivfhtWqA4UZH3S8eeyGF9YoyVV12QdRv3SQ" },
   aanmelddata: {
     2025: { id: "1qS56nUE1ewID1CUtAKnSDKt13zIdLbdyFH5NPVVsv-I", blad: "2025", kolom: 2, nummerKolom: 1 },
@@ -339,7 +339,8 @@ const DASH_BESTANDEN = [
   { groep: "Geld", items: [
     ["Financieel overzicht 2027", DASH_SHEET("1vQBEvLW8zkSIW9P8SWCytXodiAsVP8piFPQ2ukTsDLI")],
     ["Bonnetjes 2027 (map)", DASH_MAP("1IBznc9ZH0UgAMjyflOD-A-fPmvSUc4PJ")],
-    ["Financieel overzicht 2026", DASH_SHEET("1uSYR9YmsKg3CR1TcPaf5UnId2x61AEXfkWxuq-efnvs")],
+    ["Financieel overzicht 2026 (compleet)", DASH_SHEET("1g2z8xZNfSnGZrwGG6aQR5o_hgG2fRe8DqxACxQY0q1o")],
+    ["Financieel overzicht 2026 (oud)", DASH_SHEET("1uSYR9YmsKg3CR1TcPaf5UnId2x61AEXfkWxuq-efnvs")],
     ["Bonnen en afschriften 2026 (map)", DASH_MAP("1sxGSP8vXxlAxLTvcJhEBkUkLksw6aZgw")],
     ["Begroting 2026 (Excel)", DASH_FILE("1YGqFmtleSDd5lTmouMDs2LD8a06Qah6W")] ] },
   { groep: "Terugblik", items: [
@@ -409,6 +410,38 @@ function dashFinancien_(ss) {
     bonnen: uitgaven.length,
     teControleren: regels.filter(r => /controleren/i.test(String(r[k("Status")]))).length,
     perPersoon: Object.keys(perPersoon).map(p => perPersoon[p]).sort((a, b) => b.totaal - a.totaal),
+    pot: dashPot_(ss),
+  };
+}
+
+// Tab "Stand van de pot": bank, nog te betalen, verwachte pot en winst van de week
+function dashPot_(ss) {
+  const sh = ss.getSheetByName("Stand van de pot");
+  if (!sh) return null;
+  const r = sh.getRange("A1:D80").getValues();
+  const rij = naam => r.find(x => String(x[0]).trim().toLowerCase() === naam.toLowerCase());
+  const g = naam => { const x = rij(naam); return x && String(x[1]).trim() !== "" ? dashRond_(dashGetal_(x[1])) : null; };
+  const t = naam => { const x = rij(naam); return x ? String(x[1]).trim() : ""; };
+  const i0 = r.findIndex(x => String(x[0]).trim() === "Uitgaven per betaler");
+  const betalers = [];
+  for (let i = i0 + 1; i0 >= 0 && i < r.length; i++) {
+    const n = String(r[i][0]).trim();
+    if (!n || /^totaal/i.test(n)) break;
+    betalers.push({ naam: n, bedrag: dashRond_(dashGetal_(r[i][1])), af: /^ja$/i.test(String(r[i][2]).trim()) });
+  }
+  const p0 = r.findIndex(x => String(x[0]).trim() === "Open punten");
+  const open = p0 < 0 ? [] : r.slice(p0 + 1).map(x => String(x[0]).trim()).filter(Boolean);
+  return {
+    beginsaldo: g("Beginsaldo 02-07"), bij: g("Bijgeschreven"), af: g("Afgeschreven"),
+    eindsaldo: g("Eindsaldo volgens afschrift"), controle: g("Controle (moet 0 zijn)"),
+    betalers, uitgaven: g("Totaal uitgaven"), nogAf: g("Nog van de rekening af na 25-07"),
+    htcInBegin: t("Stond de HTC-bijdrage al in het beginsaldo?"), htc: g("HTC-bijdrage"),
+    nagekomenKinderen: g("Kinderen die later nog betaald hebben"), nagekomen: g("Nagekomen inschrijfgeld"),
+    nogBij: g("Inkomsten na 25-07 totaal"), verwacht: g("Verwachte stand als alles betaald is"),
+    huidig: g("Huidig saldo op de rekening"), verschil: g("Verschil (huidig min verwacht)"),
+    inschrijfgeld: g("Inschrijfgeld"), winst: g("Winst van de week 2026"),
+    oudResultaat: g("Resultaat in tab Overzicht"), overVorigJaar: g("Over vorig jaar volgens tab Overzicht"),
+    open,
   };
 }
 
