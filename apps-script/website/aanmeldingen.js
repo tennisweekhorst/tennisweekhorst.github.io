@@ -1,0 +1,292 @@
+/**
+ * Tennisweek Horst: backend voor de echte website (Google Apps Script).
+ * Hoort bij de sheet "Aanmeldingen Tennisweek 2027". Bewaart inschrijvingen,
+ * vult het tabblad "Aanmeldingen" met één rij per kind, stuurt een bevestigingsmail
+ * en geeft de leiding met een beheersleutel toegang tot het beheerdeel.
+ * Installatie: zie LEESMIJ.md.
+ */
+
+const TABBLAD_INSCHRIJVINGEN = "Data (niet aanpassen)";
+const TABBLAD_OVERZICHT = "Aanmeldingen";
+const START = new Date(2027, 6, 26);
+const TABBLAD_INSTELLINGEN = "Instellingen";
+const STANDAARD = { modus: "dicht", prijs: 90, max: 55, album: "" };
+
+function blad_(naam, kop) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(naam);
+  if (!sh) { sh = ss.insertSheet(naam); sh.appendRow(kop); sh.setFrozenRows(1); }
+  return sh;
+}
+const inschrijvingenBlad_ = () => blad_(TABBLAD_INSCHRIJVINGEN, ["id", "ingeschreven op", "status", "betaald", "ouder", "e-mail", "telefoon", "telefoon 2", "kinderen", "gegevens (niet aanpassen)"]);
+const instellingenBlad_ = () => blad_(TABBLAD_INSTELLINGEN, ["sleutel", "waarde (JSON)"]);
+
+// Tekst die in de sheet komt: nooit als formule laten uitvoeren, en niet eindeloos lang.
+function veilig_(v) {
+  if (typeof v !== "string") return v;
+  v = v.slice(0, 2000);
+  return /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+}
+const tekst_ = (v, max) => String(v == null ? "" : v).trim().slice(0, max || 200);
+const KIND_VELDEN = { voornaam: 60, achternaam: 80, geboortedatum: 10, shirt: 40, niveau: 40, lid: 10, slapen: 20, zwem: 40, bijzonder: 1000 };
+function schoonKind_(k) {
+  const uit = {};
+  Object.keys(KIND_VELDEN).forEach(v => uit[v] = tekst_(k && k[v], KIND_VELDEN[v]));
+  uit.afwezig = (Array.isArray(k && k.afwezig) ? k.afwezig : []).map(x => tekst_(x, 5)).slice(0, 5);
+  uit.bewaarMedisch = !!(k && k.bewaarMedisch); // toestemming om allergieën e.d. te bewaren na de week
+  return uit;
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function leesInstelling_(naam, standaard) {
+  const rijen = instellingenBlad_().getDataRange().getValues();
+  for (let i = 1; i < rijen.length; i++) if (rijen[i][0] === naam) { try { return JSON.parse(rijen[i][1]); } catch (e) { return standaard; } }
+  return standaard;
+}
+function schrijfInstelling_(naam, waarde) {
+  const sh = instellingenBlad_(), rijen = sh.getDataRange().getValues();
+  for (let i = 1; i < rijen.length; i++) if (rijen[i][0] === naam) { sh.getRange(i + 1, 2).setValue(JSON.stringify(waarde)); return; }
+  sh.appendRow([naam, JSON.stringify(waarde)]);
+}
+
+// Archief: één rij per jaar ("archief_2026"), zodat geen enkele cel te vol raakt.
+function leesArchief_() {
+  const rijen = instellingenBlad_().getDataRange().getValues(), uit = [];
+  for (let i = 1; i < rijen.length; i++) if (/^archief_\d{4}$/.test(rijen[i][0])) { try { uit.push(JSON.parse(rijen[i][1])); } catch (e) {} }
+  return uit.sort((x, y) => Number(y.jaar) - Number(x.jaar));
+}
+
+function alleInschrijvingen_() {
+  const rijen = inschrijvingenBlad_().getDataRange().getValues();
+  const uit = [];
+  for (let i = 1; i < rijen.length; i++) { try { uit.push({ id: String(rijen[i][0]), data: JSON.parse(rijen[i][9]), rij: i + 1 }); } catch (e) {} }
+  return uit;
+}
+function rijVoor_(d) {
+  const o = d.ouder || {};
+  return [d.ingeschrevenOp || new Date().toISOString(), d.status || "ingeschreven", d.betaald ? "ja" : "nee", o.naam || "", o.email || "", o.tel1 || "", o.tel2 || "",
+    (d.kinderen || []).map(k => k.voornaam + " " + k.achternaam).join(", "), JSON.stringify(d)].map(veilig_);
+}
+/* Tabblad "Aanmeldingen": één rij per kind, opnieuw opgebouwd na elke wijziging.
+   Kolommen A–V vult dit script; kolom W (Status) is een formule in de sheet zelf. */
+function leeftijd_(iso) {
+  const b = new Date(iso + "T00:00:00"); if (isNaN(b)) return "";
+  let a = START.getFullYear() - b.getFullYear(); const m = START.getMonth() - b.getMonth();
+  if (m < 0 || (m === 0 && START.getDate() < b.getDate())) a--; return a;
+}
+function jarig_(iso) {
+  const b = new Date(iso + "T00:00:00"); if (isNaN(b)) return "";
+  for (let i = 0; i < 5; i++) { const d = new Date(2027, 6, 26 + i); if (d.getMonth() === b.getMonth() && d.getDate() === b.getDate()) return "Ja"; }
+  return "";
+}
+const LABEL = { nooit: "Nog nooit getennist", beginner: "Beginner", "paar-jaar": "Speelt al een paar jaar", competitie: "Speelt competitie", ja: "Ja", nee: "Nee", "weet-niet": "Weet nog niet" };
+const DAGEN = { ma: "ma", di: "di", wo: "wo", do: "do", vr: "vr" };
+function syncOverzicht_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TABBLAD_OVERZICHT); if (!sh) return;
+  const rijen = [];
+  alleInschrijvingen_().sort((a, b) => String(a.data.ingeschrevenOp).localeCompare(String(b.data.ingeschrevenOp))).forEach(f => {
+    const d = f.data, o = d.ouder || {};
+    (d.kinderen || []).forEach(k => rijen.push([
+      new Date(d.ingeschrevenOp), rijen.length + 1, k.voornaam, k.achternaam, leeftijd_(k.geboortedatum), jarig_(k.geboortedatum),
+      k.lid === "ja" ? "Ja" : "Nee (vriend)", LABEL[k.niveau] || k.niveau, k.shirt, LABEL[k.slapen] || k.slapen, k.zwem,
+      (k.afwezig || []).map(x => DAGEN[x] || x).join(", "), k.bijzonder ? k.bijzonder + (k.bewaarMedisch ? "" : " [na de week wissen]") : "", o.naam || "", o.email || "", o.tel1 || "", o.tel2 || "",
+      d.fotoToestemming ? "Ja" : "Nee", d.akkoordRisico && d.akkoordPrivacy ? "Ja, " + Utilities.formatDate(new Date(d.ingeschrevenOp), "Europe/Amsterdam", "d-M-yyyy") : "Nee",
+      d.mailVerzonden ? (d.appVerstuurd ? "Ja, met groepsapp" : "Ja") : "Nee", !!d.betaald, d.status === "wachtlijst" ? "Wachtlijst" : "Ingeschreven"].map(veilig_)));
+  });
+  const laatste = Math.max(sh.getLastRow(), 2);
+  sh.getRange(2, 1, laatste - 1, 22).clearContent();
+  if (rijen.length) sh.getRange(2, 1, rijen.length, 22).setValues(rijen);
+}
+
+function bewaar_(id, d) {
+  const sh = inschrijvingenBlad_(), f = alleInschrijvingen_().find(x => x.id === id);
+  if (f) sh.getRange(f.rij, 2, 1, 9).setValues([rijVoor_(d)]);
+  else sh.appendRow([id].concat(rijVoor_(d)));
+}
+
+function isLeiding_(sleutel) {
+  const echt = PropertiesService.getScriptProperties().getProperty("BEHEERSLEUTEL");
+  return !!echt && typeof sleutel === "string" && sleutel === echt;
+}
+
+/* Openbaar: instellingen en programma voor de site */
+function doGet(e) {
+  return json_({ ok: true, instellingen: leesInstelling_("site", STANDAARD), programma: leesInstelling_("programma", null), team: leesInstelling_("team", null) });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const b = JSON.parse(e.postData.contents || "{}");
+    if (b.actie === "inschrijven") return json_(inschrijven_(b));
+    if (!isLeiding_(b.sleutel)) return json_({ ok: false, fout: "Geen toegang." });
+    switch (b.actie) {
+      case "lijst": return json_({ ok: true, inschrijvingen: alleInschrijvingen_().map(x => ({ id: x.id, data: x.data })) });
+      case "opslaan": {
+        const oud = alleInschrijvingen_().find(x => x.id === String(b.id));
+        const d = b.data;
+        // van wachtlijst naar een plek: mail met de groepsapp sturen
+        if (oud && (oud.data.status || "ingeschreven") === "wachtlijst" && d.status === "ingeschreven" && !d.appVerstuurd) {
+          try { plaatsMail_(d); d.appVerstuurd = !!leesInstelling_("whatsapp", ""); } catch (e) {}
+        }
+        bewaar_(String(b.id), d); syncOverzicht_(); return json_({ ok: true });
+      }
+      case "whatsapp": return json_({ ok: true, link: leesInstelling_("whatsapp", "") });
+      case "whatsapp_opslaan": schrijfInstelling_("whatsapp", String(b.link || "")); return json_({ ok: true });
+      case "verwijderen": { const f = alleInschrijvingen_().find(x => x.id === String(b.id)); if (f) inschrijvingenBlad_().deleteRow(f.rij); syncOverzicht_(); return json_({ ok: true }); }
+      case "instellingen": schrijfInstelling_("site", b.instellingen); return json_({ ok: true });
+      case "programma": schrijfInstelling_("programma", b.programma); return json_({ ok: true });
+      case "team": schrijfInstelling_("team", b.team); return json_({ ok: true });
+      case "archief": return json_({ ok: true, archief: leesArchief_() });
+      case "archief_opslaan": schrijfInstelling_("archief_" + Number(b.jaar), b.data); return json_({ ok: true });
+      case "mailstatus": return json_(Object.assign({ ok: true }, mailStatus()));
+      case "mailopnieuw": return json_(Object.assign({ ok: true }, opnieuwProberen()));
+    }
+    return json_({ ok: false, fout: "Onbekende actie." });
+  } catch (err) {
+    return json_({ ok: false, fout: "Er ging iets mis. Probeer het opnieuw of mail ons." });
+  } finally { lock.releaseLock(); }
+}
+
+function inschrijven_(b) {
+  if (b.website) return { ok: true, status: "ingeschreven" }; // spam-val
+  const s = leesInstelling_("site", STANDAARD);
+  if (s.modus === "dicht") return { ok: false, fout: "De inschrijving is gesloten." };
+  const kinderen = (Array.isArray(b.kinderen) ? b.kinderen : []).slice(0, 8).map(schoonKind_).filter(k => k.voornaam), r = b.ouder || {};
+  const o = { naam: tekst_(r.naam, 120), email: tekst_(r.email, 160), tel1: tekst_(r.tel1, 30), tel2: tekst_(r.tel2, 30) };
+  if (!kinderen.length || !o.naam || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email || "") || !b.akkoordRisico || !b.akkoordPrivacy) return { ok: false, fout: "Niet alles is ingevuld." };
+  const aantal = alleInschrijvingen_().filter(x => (x.data.status || "ingeschreven") !== "wachtlijst").reduce((n, x) => n + (x.data.kinderen || []).length, 0);
+  const vol = s.modus === "wachtlijst" || (s.max > 0 && aantal + kinderen.length > s.max);
+  const nu = new Date().toISOString();
+  const d = { kinderen, ouder: { naam: o.naam, email: o.email, tel1: o.tel1 || "", tel2: o.tel2 || "" }, fotoToestemming: !!b.fotoToestemming, akkoordRisico: true, akkoordPrivacy: true,
+    ingeschrevenOp: nu, bijgewerktOp: nu, status: vol ? "wachtlijst" : "ingeschreven", betaald: false };
+  const id = Utilities.getUuid();
+  try { bevestig_(d, s); d.mailVerzonden = true; d.appVerstuurd = d.status === "ingeschreven" && !!leesInstelling_("whatsapp", ""); } catch (e) { d.mailVerzonden = false; }
+  bewaar_(id, d);
+  syncOverzicht_();
+  return { ok: true, status: d.status };
+}
+
+function bevestig_(d, s) {
+  const wl = d.status === "wachtlijst";
+  const m = bevestigingsmail_(d, s, wl ? "" : leesInstelling_("whatsapp", ""), false);
+  // Via de mailwachtrij (Mailwachtrij.gs): gaat direct weg, of later als het dagquotum op is
+  stuurMail({ to: d.ouder.email, subject: wl ? "Tennisweek Horst: je staat op de wachtlijst" : "Tennisweek Horst: inschrijving ontvangen",
+    htmlBody: m.html, body: m.tekst, name: "Tennisweek Horst", soort: wl ? "wachtlijst" : "bevestiging" });
+}
+function plaatsMail_(d) {
+  const m = bevestigingsmail_(d, leesInstelling_("site", STANDAARD), leesInstelling_("whatsapp", ""), true);
+  // "hoog" mag de reserve van de wachtrij gebruiken
+  stuurMail({ to: d.ouder.email, subject: "Tennisweek Horst: er is een plek vrij!", htmlBody: m.html, body: m.tekst,
+    name: "Tennisweek Horst", soort: "plek-vrij", prioriteit: "hoog" });
+}
+
+/* ===== Bevestigingsmail (HTML) – Tennisweek Horst ===== */
+const MAIL_KLEUR = { groen: "#005B56", oranje: "#F26F00", goud: "#8A6100", goudZacht: "#FBF1D6", inkt: "#10302E", grijs: "#4F5F5E", lijn: "#DDDDDD", vlak: "#F4F6F6" };
+const SITE_URL = "https://tennisweekhorst.nl";
+const INSTA_URL = "https://www.instagram.com/tennisweek_horst/";
+
+function esc_(v) {
+  return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function namenLijst_(kinderen) {
+  const n = kinderen.map(k => k.voornaam);
+  return n.length > 1 ? n.slice(0, -1).join(", ") + " en " + n[n.length - 1] : n[0];
+}
+function kindRegels_(k) {
+  const lft = leeftijd_(k.geboortedatum);
+  const rijen = [
+    ["Leeftijd tijdens de week", lft === "" ? "" : lft + " jaar" + (jarig_(k.geboortedatum) ? " (jarig in de Tennisweek!)" : "")],
+    ["T-shirtmaat", k.shirt],
+    ["Tennisniveau", LABEL[k.niveau] || k.niveau],
+    ["Blijft woensdag slapen", LABEL[k.slapen] || k.slapen],
+    ["Dagen afwezig", (k.afwezig || []).length ? (k.afwezig || []).map(x => DAGEN[x] || x).join(", ") : "Geen, de hele week erbij"]
+  ].filter(r => r[1]);
+  return rijen.map(r => `<tr><td style="padding:3px 12px 3px 0;color:${MAIL_KLEUR.grijs};font-size:14px;white-space:nowrap;vertical-align:top">${esc_(r[0])}</td><td style="padding:3px 0;font-size:14px;color:${MAIL_KLEUR.inkt}">${esc_(r[1])}</td></tr>`).join("");
+}
+function blok_(titel, inhoud, achtergrond) {
+  return `<tr><td style="padding:0 28px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${achtergrond || MAIL_KLEUR.vlak};border-radius:10px"><tr><td style="padding:16px 18px">
+<div style="font-size:16px;font-weight:bold;color:${MAIL_KLEUR.groen};margin:0 0 8px">${titel}</div>${inhoud}</td></tr></table></td></tr>`;
+}
+function knop_(tekst, url, kleur, tekstKleur) {
+  return `<a href="${url}" style="display:inline-block;background:${kleur};color:${tekstKleur || "#ffffff"};text-decoration:none;font-weight:bold;font-size:15px;padding:11px 20px;border-radius:999px;margin:4px 8px 4px 0">${tekst}</a>`;
+}
+
+/** Geeft {html, tekst} voor de bevestiging, de wachtlijstmail of (plekVrij) de mail dat er een plek vrij is. */
+function bevestigingsmail_(d, s, appLink, plekVrij) {
+  const wl = d.status === "wachtlijst" && !plekVrij;
+  const namen = esc_(namenLijst_(d.kinderen));
+  const meer = d.kinderen.length > 1;
+  const p = t => `<p style="margin:0 0 12px;font-size:15px;line-height:1.55;color:${MAIL_KLEUR.inkt}">${t}</p>`;
+
+  let kop, intro, blokken = "";
+  if (wl) {
+    kop = "Je staat op de wachtlijst";
+    intro = p(`Beste ${esc_(d.ouder.naam)},`) +
+      p(`Bedankt voor je aanmelding! De Tennisweek zit op dit moment helaas vol, dus ${namen} ${meer ? "staan" : "staat"} op de <b>wachtlijst</b>.`) +
+      p(`Komt er een plek vrij, dan krijg je meteen een mail van ons. Je hoeft zelf niets te doen.`);
+  } else {
+    kop = plekVrij ? "Er is een plek vrij!" : `${namen} ${meer ? "zijn" : "is"} erbij!`;
+    intro = p(`Beste ${esc_(d.ouder.naam)},`) + (plekVrij
+      ? p(`Goed nieuws: er is een plek vrijgekomen. ${namen} ${meer ? "staan" : "staat"} niet meer op de wachtlijst en ${meer ? "doen" : "doet"} mee aan de Tennisweek Horst 2027! Wij hebben er nu al zin in.`)
+      : p(`Wat leuk dat ${namen} ${meer ? "meedoen" : "meedoet"} aan de Tennisweek Horst 2027! Een week vol tennis, padel, spellen en uitjes. Wij hebben er nu al zin in.`));
+    blokken += blok_("Wanneer en waar",
+      `<table role="presentation" cellpadding="0" cellspacing="0">
+<tr><td style="padding:3px 12px 3px 0;color:${MAIL_KLEUR.grijs};font-size:14px">Wanneer</td><td style="font-size:14px;color:${MAIL_KLEUR.inkt}"><b>maandag 26 t/m vrijdag 30 juli 2027</b></td></tr>
+<tr><td style="padding:3px 12px 3px 0;color:${MAIL_KLEUR.grijs};font-size:14px">Waar</td><td style="font-size:14px;color:${MAIL_KLEUR.inkt}">Tennispark HTC Horst, Kasteellaan 4, Horst<br>Parkeren kan bij Wittebrugweg 3.</td></tr>
+<tr><td style="padding:3px 12px 3px 0;color:${MAIL_KLEUR.grijs};font-size:14px">Tijden</td><td style="font-size:14px;color:${MAIL_KLEUR.inkt}">Meestal 09:00 tot 17:30. Het precieze programma volgt.</td></tr>
+</table>`);
+  }
+
+  blokken += blok_(meer ? "Wat we van jullie hebben ontvangen" : "Wat we hebben ontvangen",
+    d.kinderen.map(k => `<div style="font-size:15px;font-weight:bold;color:${MAIL_KLEUR.inkt};margin:6px 0 4px">${esc_(k.voornaam)} ${esc_(k.achternaam)}</div><table role="presentation" cellpadding="0" cellspacing="0">${kindRegels_(k)}</table>`).join("") +
+    `<div style="font-size:13px;color:${MAIL_KLEUR.grijs};margin-top:10px">Allergieën, medicijnen en bijzonderheden zetten we om privacyredenen niet in deze mail. Klopt er iets niet? Antwoord dan op deze mail.</div>`);
+
+  if (!wl) {
+    blokken += blok_("Betalen",
+      p(`Het totaal is <b>€${d.kinderen.length * s.prijs}</b> (${d.kinderen.length} × €${s.prijs}). Het rekeningnummer en hoe je betaalt, sturen we je later in een aparte mail.`).replace("margin:0 0 12px", "margin:0"),
+      MAIL_KLEUR.goudZacht);
+    if (appLink) {
+      blokken += blok_("Doe mee in de groepsapp",
+        p(`Tijdens de voorbereiding en de week sturen we alle berichten via onze WhatsApp-groep voor ouders. Alleen de leiding stuurt berichten in deze groep.`) +
+        knop_("Naar de groepsapp", esc_(appLink), "#1E8E4E"));
+    }
+    blokken += blok_("Wat kun je verwachten?",
+      p(`Het programma van 2027 en wat je kind mee moet nemen, zetten we later op de website. En het thema van dit jaar? Dat blijft geheim tot maandagochtend!`).replace("margin:0 0 12px", "margin:0"));
+  }
+
+  const html = `<!DOCTYPE html><html><body style="margin:0;padding:0;background:#EEF2F1">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF2F1"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:'Open Sans',Arial,Helvetica,sans-serif">
+<tr><td style="background:${MAIL_KLEUR.groen};padding:26px 28px 22px">
+<div style="font-size:13px;letter-spacing:1px;color:#FFD48A;font-weight:bold">TENNISWEEK HORST 2027</div>
+<div style="font-size:26px;line-height:1.25;color:#ffffff;font-weight:bold;margin-top:6px">${kop}</div>
+</td></tr>
+<tr><td style="height:6px;background:${MAIL_KLEUR.oranje};font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="padding:24px 28px 8px">${intro}</td></tr>
+${blokken}
+<tr><td style="padding:4px 28px 24px">
+${p(`Iets wijzigen of een vraag? Antwoord gewoon op deze mail of bel ons op 06 15 09 59 41.`)}
+${knop_("Naar de website", SITE_URL, MAIL_KLEUR.oranje, MAIL_KLEUR.inkt)}${knop_("Volg ons op Instagram", INSTA_URL, MAIL_KLEUR.groen)}
+${p(`<br>Sportieve groet,<br><b>De Tennisweekleiding</b>`)}
+</td></tr>
+<tr><td style="background:${MAIL_KLEUR.vlak};padding:16px 28px;font-size:12px;line-height:1.5;color:${MAIL_KLEUR.grijs}">
+Tennisweek Horst · tennis- en padelvereniging HTC Horst · Kasteellaan 4, 5961 BW Horst · tennisweekhorst@gmail.com<br>
+Liever geen berichten meer van de Tennisweekleiding? Antwoord op deze mail met 'afmelden', dan halen we je gegevens weg.
+</td></tr>
+</table></td></tr></table></body></html>`;
+
+  return { html: html, tekst: mailTekst_(html) };
+}
+
+function mailTekst_(html) {
+  return String(html)
+    .replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|h\d)>/gi, "\n").replace(/<\/td>/gi, "  ")
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/gi, "$2: $1")
+    .replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+    .replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
