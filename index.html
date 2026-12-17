@@ -587,6 +587,33 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 .pt-lijst small{font:700 11px var(--display);color:var(--ink-muted);text-transform:uppercase;letter-spacing:.04em}
 .pt-lijst .x{border:0;background:transparent;color:var(--ink-muted);font-size:18px;line-height:1;cursor:pointer;padding:0 4px;opacity:0}.pt-lijst li:hover .x{opacity:1}
 .pt-lijst.kort{columns:1}
+.gk{list-style:none;margin:4px 0 6px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:gk}
+.gk li{position:relative;background:color-mix(in srgb,var(--line) 45%,transparent);border-radius:16px;padding:14px 16px 12px 16px;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.gk li:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.gk li:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);font:800 16px var(--display);color:var(--ink-muted);z-index:1}
+.gk li span{display:block;font:700 12px var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--ink-muted)}
+.gk li span::before{counter-increment:gk;content:counter(gk) ". "}
+.gk li b{display:block;font:800 26px var(--display);margin:4px 0 2px}
+.gk li small{display:block;font-size:13px;color:var(--ink-muted);line-height:1.35}
+.gk li em{display:block;font-style:normal;font-size:12px;color:var(--green);margin-top:6px;font-weight:700}
+.gk li.pos b{color:var(--green)}
+.gk-jaar{font-weight:600;color:var(--ink-muted)}
+.gk-scan{margin-left:auto;background:var(--orange);color:#fff!important;border-color:var(--orange)!important;text-decoration:none}
+.gk-sub{font:700 13px var(--display);margin:14px 0 6px;color:var(--ink-muted)}
+.gk-files{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.gk-files a{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:2px solid var(--line);border-radius:999px;font-size:13px;color:var(--ink);text-decoration:none;transition:border-color .15s}
+.gk-files a:hover{border-color:var(--green)}
+.gk-files i{font-style:normal;font:700 11px var(--display);padding:2px 8px;border-radius:999px;background:var(--line)}
+.gk-files .ja i{background:var(--green);color:#fff}.gk-files .oud a{color:var(--ink-muted)}.gk-files .oud i{background:transparent;text-decoration:line-through}
+.top nav .nav-leiding a.scan{border:2px solid var(--zon)}
+.nfab{position:fixed;right:22px;bottom:22px;z-index:20;font:800 15px var(--display);background:var(--zon);color:#10302E;border:0;border-radius:999px;padding:12px 20px;box-shadow:0 6px 20px rgba(0,0,0,.18);cursor:pointer;transition:transform .15s}
+.nfab:hover{transform:translateY(-2px)}
+.nfab-pop{position:fixed;right:22px;bottom:80px;z-index:20;width:300px;background:var(--surface);border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.nfab-pop label{font:700 13px var(--display);display:block;margin-bottom:6px}
+.nfab-pop textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;resize:vertical;margin:0}
+.nfab-rij{display:flex;gap:8px;margin-top:8px}.nfab-rij select{flex:1;width:auto;margin:0;font:inherit;font-size:14px;padding:6px 8px;border:2px solid var(--line);border-radius:12px}
+.nfab-pop small{display:block;margin-top:6px;color:var(--ink-muted);min-height:1em}
+@media(max-width:1000px){.gk{grid-template-columns:repeat(2,minmax(0,1fr))}.gk li:nth-child(2)::after{display:none}}
 .dk div[data-naar]{cursor:pointer;transition:transform .12s}.dk div[data-naar]:hover{transform:translateY(-2px)}
 .dfiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .dfiles div{background:var(--surface);border-radius:20px;padding:16px 18px}
@@ -598,6 +625,8 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 .dash-mobiel{display:none}
 @media(max-width:1000px){.dash{display:none}.dash-mobiel{display:block}}
 </style>
+<button class="nfab" id="nfab" type="button" hidden aria-expanded="false" aria-controls="nfabpop">+ Notitie</button>
+<div class="nfab-pop" id="nfabpop" hidden><form id="nfabform"><label for="nfabin">Snelle opmerking</label><textarea id="nfabin" maxlength="140" rows="2" placeholder="Bijvoorbeeld: volgend jaar meer fruit"></textarea><div class="nfab-rij"><select id="nfabgeb" aria-label="Gebied"></select><button class="mini" type="submit">Opslaan</button></div><small id="nfabstat"></small></form></div>
 <section class="band admin" id="overzicht" hidden><div class="wrap">
 <nav class="adm-tabs" aria-label="Leiding"><a href="#overzicht">Overzicht</a><a href="#beheer">Beheer</a></nav>
 <div class="dash" id="dash">
@@ -622,6 +651,9 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 
 <h3 class="dh" data-gebied="Geld">Geld</h3>
 <div class="dg">
+<div class="dc w12"><header><h4>Geld in één oogopslag <span class="gk-jaar" id="gk-jaar"></span></h4><a class="mini gk-scan" id="gk-scan" target="_blank" rel="noopener" hidden>Bon scannen</a></header>
+<ol class="gk" id="gk"><li class="dleeg">Laden…</li></ol>
+<h5 class="gk-sub">Welk bestand gebruik je?</h5><ul class="gk-files" id="gk-files"></ul></div>
 <div class="dc w8"><header><h4>Stand van de pot 2026</h4><div class="leg"><span><i style="background:var(--green)"></i>erbij</span><span><i style="background:var(--orange)"></i>eraf</span><span><i style="background:var(--jaar)"></i>stand</span></div></header><div id="ch-pot"></div></div>
 <div class="dc w4"><header><h4>Pot in cijfers</h4></header><div id="tb-pot"></div></div>
 <div class="dc w6"><header><h4>Nog van de rekening af</h4></header><div id="tb-nogaf"></div></div>
@@ -636,6 +668,11 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 <div class="dg">
 <div class="dc w6"><header><h4>Leukste onderdelen</h4></header><div id="ch-leuk"></div></div>
 <div class="dc w6"><header><h4>Communicatie en vervoer</h4><div class="leg"><span><i style="background:var(--green)"></i>top</span><span><i style="background:var(--jaar)"></i>prima</span><span><i style="background:var(--orange)"></i>kan beter</span></div></header><div id="ch-comm"></div></div>
+</div>
+
+<h3 class="dh" data-gebied="Evaluatie">Evaluatie 2026</h3>
+<div class="dg">
+<div class="dc w12"><header><h4>Te doen voor 2027</h4><span class="status" style="margin:0">Uit het evaluatiedocument, de terugblik van ouders en het geld. Vink af wat geregeld is.</span></header><ul class="pt-lijst" id="tb-eval"><li class="dleeg">Laden…</li></ul></div>
 </div>
 
 <h3 class="dh">Bestanden</h3>
@@ -1468,7 +1505,7 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
   }
 
   // Aandachtspunten: samen bijhouden en afvinken
-  const GEBIEDEN = ["Geld", "Inschrijvingen", "Week", "Ouders", "Algemeen"];
+  const GEBIEDEN = ["Geld", "Inschrijvingen", "Week", "Ouders", "Evaluatie", "Algemeen"];
   let ptFilter = "Alles", ptKlaar = false;
   const ptBewaar = async (actie, extra) => {
     try { const r = await post(Object.assign({actie, sleutel}, extra)); dash.punten = r.punten; }
@@ -1509,6 +1546,9 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
     const g = $d("tb-open");
     if (g) { const gp = open.filter(p => p.gebied === "Geld"); if (!gp.length) leeg(g, "Geen open punten.");
       else { const ul = document.createElement("ul"); ul.className = "pt-lijst kort"; ul.replaceChildren(...gp.map(p => ptItem(p, false))); g.replaceChildren(ul); } }
+    const ev = $d("tb-eval");
+    if (ev) { const ep = alle.filter(p => p.gebied === "Evaluatie").sort((a, b) => a.klaar - b.klaar); if (!ep.length) ev.innerHTML = '<li class="dleeg">Nog geen evaluatiepunten.</li>';
+      else ev.replaceChildren(...ep.map(p => ptItem(p, false))); }
     // tellers achter de kopjes
     document.querySelectorAll("#dash h3.dh[data-gebied]").forEach(h => { let b = h.querySelector(".dbadge");
       if (!b) { b = document.createElement("span"); b.className = "dbadge"; b.title = "Naar de aandachtspunten"; h.append(b);
@@ -1520,6 +1560,46 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
   $d("pt-form").onsubmit = e => { e.preventDefault(); const t = $d("pt-in").value.trim(); if (!t || !dash) return;
     const p = {tekst: t, gebied: $d("pt-geb").value, klaar: false};
     dash.punten = [{...p, id: "nieuw"}, ...(dash.punten || [])]; $d("pt-in").value = ""; punten(); ptBewaar("punt_opslaan", {punt: p}); };
+
+  // Geld in één oogopslag: begroot → uitgegeven → op de rekening → over
+  const vindBestand = re => { for (const g of (dash && dash.bestanden) || []) for (const [n, u] of g.items) if (re.test(n)) return u; return ""; };
+  function geldKaart() {
+    const box = $d("gk"), files = $d("gk-files"); if (!box) return;
+    if (!dash) { box.innerHTML = '<li class="dleeg">Laden…</li>'; return; }
+    const jr = dash.financien[editie] ? editie : finJaar, f = dash.financien[jr], p = f && f.pot;
+    $d("gk-jaar").textContent = jr || "";
+    const scan = $d("gk-scan"); scan.hidden = !dash.scanUrl; if (dash.scanUrl) scan.href = dash.scanUrl;
+    if (!f) { box.innerHTML = '<li class="dleeg">Geen financieel overzicht gevonden.</li>'; return; }
+    const blad = vindBestand(new RegExp("^Financieel overzicht " + jr + "(?! \\(oud\\))")), map = vindBestand(new RegExp("^Bonnen en afschriften " + jr + "|^Bonnetjes " + jr));
+    const stappen = [
+      ["Begroot", eur(f.uitgaven.begroot), "uitgaven verwacht, inkomsten " + eur(f.inkomsten.begroot), "Tab Begroting", blad],
+      ["Uitgegeven", eur(f.uitgaven.echt), `${f.bonnen || 0} bonnen` + (f.teControleren ? `, ${f.teControleren} nog controleren` : ""), "Tab Bonnen", blad],
+      ["Op de rekening", p ? eur(p.huidig != null ? p.huidig : p.eindsaldo) : "–", p ? (p.huidig != null ? "vandaag" : "op 25 juli, saldo van vandaag nog invullen") : "nog geen bankafschrift", p ? "Tab Bank" : "", p ? blad : map],
+      ["Over", p ? eur(p.verwacht) : eur(f.resultaat.echt), p ? "als alles betaald is, winst van de week " + eur(p.winst) : "inkomsten min uitgaven", p ? "Tab Stand van de pot" : "Tab Overzicht", blad, "pos"]];
+    box.replaceChildren(...stappen.map(([t, v, sub, tab, url, cls]) => { const li = document.createElement("li"); if (cls) li.className = cls;
+      li.innerHTML = "<span></span><b></b><small></small><em></em>"; li.children[0].textContent = t; li.children[1].textContent = v; li.children[2].textContent = sub; li.children[3].textContent = url && tab ? tab + " openen ↗" : "";
+      if (url) { li.title = "Open " + (tab || "bestand"); li.onclick = () => window.open(url, "_blank", "noopener"); } return li; }));
+    const geld = ((dash.bestanden || []).find(g => g.groep === "Geld") || {items: []}).items;
+    const rol = n => /\(oud\)/.test(n) ? ["niet meer gebruiken", "oud"] : /excel/i.test(n) ? ["oud, met wachtwoord", "oud"] : /map\)/.test(n) ? ["foto's van bonnen", ""] : /^Financieel overzicht/.test(n) ? ["gebruik dit", "ja"] : ["", ""];
+    files.replaceChildren(...geld.map(([n, u]) => { const [r, c] = rol(n), li = document.createElement("li"); if (c) li.className = c;
+      const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = n; if (r) { const i = document.createElement("i"); i.textContent = r; a.append(i); } li.append(a); return li; }));
+    // Bon scannen ook in de menubalk
+    const groep = document.querySelector(".top .nav-leiding");
+    if (groep && dash.scanUrl && !groep.querySelector(".scan")) { const a = document.createElement("a"); a.className = "scan"; a.href = dash.scanUrl; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Bon scannen"; groep.append(a); }
+  }
+
+  // Snelle notitie: overal te openen, komt in de aandachtspunten
+  const fab = $d("nfab"), pop = $d("nfabpop");
+  $d("nfabgeb").replaceChildren(...GEBIEDEN.map(g => new Option(g, g))); $d("nfabgeb").value = "Algemeen";
+  const fabZet = open => { pop.hidden = !open; fab.setAttribute("aria-expanded", open); fab.textContent = open ? "× Sluiten" : "+ Notitie"; if (open) { $d("nfabstat").textContent = ""; $d("nfabin").focus(); } };
+  fab.onclick = () => fabZet(pop.hidden);
+  $d("nfabin").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $d("nfabform").requestSubmit(); } if (e.key === "Escape") fabZet(false); };
+  $d("nfabform").onsubmit = async e => { e.preventDefault(); const t = $d("nfabin").value.trim(); if (!t) return;
+    $d("nfabstat").textContent = "Opslaan…";
+    try { const r = await post({actie: "punt_opslaan", sleutel, punt: {tekst: t, gebied: $d("nfabgeb").value, klaar: false}});
+      if (dash) dash.punten = r.punten; $d("nfabin").value = ""; $d("nfabstat").textContent = "Opgeslagen bij " + $d("nfabgeb").value + "."; punten();
+      setTimeout(() => { if (!$d("nfabin").value) fabZet(false); }, 1200);
+    } catch (err) { $d("nfabstat").textContent = "Opslaan mislukt: " + err.message; } };
 
   function geld() {
     const box = $d("tb-geld");
@@ -1649,21 +1729,21 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
   // Overzicht en Beheer los van elkaar
   window.adminTab = t => {
     const o = $d("overzicht"), b = $d("beheer"); if (!o || !b) return;
-    o.hidden = t !== "overzicht"; b.hidden = t !== "beheer";
+    o.hidden = t !== "overzicht"; b.hidden = t !== "beheer"; $d("nfab").hidden = false;
     document.querySelectorAll('.adm-tabs a, .top nav a[href="#overzicht"], .top nav a[href="#beheer"]').forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + t));
     if (t === "overzicht") window.renderDash();
   };
 
   window.renderDash = () => {
     if (!$d("dash") || !$d("dash").offsetParent) return;
-    kpis(); curve(); jarenChart(); shirts(); leeftijd(); dagen(); punten(); pot(); fin(); geld(); posten(); voor(); leuk(); comm(); bestanden();
+    kpis(); curve(); jarenChart(); shirts(); leeftijd(); dagen(); punten(); geldKaart(); pot(); fin(); geld(); posten(); voor(); leuk(); comm(); bestanden();
   };
   window.loadDash = async () => {
     $d("dashstat").textContent = "Laden…"; window.renderDash();
     try { dash = await post({actie: "dashboard", sleutel}); const fouten = dash.fouten || [];
       $d("dashstat").textContent = "Bijgewerkt " + new Date(dash.bijgewerkt).toLocaleTimeString("nl-NL", {hour: "2-digit", minute: "2-digit"}) + (fouten.length ? " · niet geladen: " + fouten.join(", ") : "");
     } catch (e) { $d("dashstat").textContent = "Gegevens uit Drive laden mislukt: " + e.message; }
-    window.renderDash();
+    window.renderDash(); geldKaart();
   };
   $d("dashre").addEventListener("click", () => window.loadDash());
   let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(window.renderDash, 150); });
