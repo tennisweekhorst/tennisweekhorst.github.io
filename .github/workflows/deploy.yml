@@ -1,4 +1,4 @@
-name: Deploy Tennisweek website
+name: Deploy Tennisweek
 on:
   push:
     branches: [main]
@@ -9,14 +9,68 @@ permissions:
   pages: write
   id-token: write
 
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  # 1. De website op tennisweekhorst.nl
+  website:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
     steps:
       - uses: actions/checkout@v4
+      - name: Alleen de websitebestanden klaarzetten (zonder apps-script en .github)
+        run: rsync -a --exclude '.git' --exclude '.github' --exclude 'apps-script' --exclude 'README.md' ./ _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .             # map met je index.html
+          path: _site
       - uses: actions/deploy-pages@v4
+
+  # 2. De Apps Script-code naar Google (alleen als het secret CLASPRC bestaat)
+  apps-script:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Moet er iets naar Google?
+        id: check
+        env:
+          CLASPRC: ${{ secrets.CLASPRC }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -z "$CLASPRC" ]; then
+            echo "Geen secret CLASPRC ingesteld: Apps Script wordt overgeslagen."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null | grep -q '^apps-script/'; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Geen wijzigingen in apps-script/: niets te doen."
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.check.outputs.go == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: clasp push per project
+        if: steps.check.outputs.go == 'true'
+        env:
+          CLASPRC: ${{ secrets.CLASPRC }}
+        run: |
+          npm install -g @google/clasp@2.4.2
+          printf '%s' "$CLASPRC" > ~/.clasprc.json
+          for d in apps-script/*/; do
+            if [ -f "$d/.clasp.json" ] && [ -f "$d/appsscript.json" ]; then
+              echo "== $d naar Google sturen"
+              (cd "$d" && clasp push --force)
+            else
+              echo "== $d overgeslagen (.clasp.json of appsscript.json ontbreekt)"
+            fi
+          done
+          rm -f ~/.clasprc.json
