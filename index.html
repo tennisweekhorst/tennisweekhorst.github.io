@@ -527,24 +527,24 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.three{grid-template-columns:1fr}}
 @media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<section class="band admin" id="beheer" hidden><div class="wrap">
-<h2>Beheer: inschrijvingen</h2>
-<p class="lede">Alleen zichtbaar voor de Tennisweekleiding (eigenaar en bewerkers van deze pagina).</p>
 <style>
-.dash{margin-bottom:28px}
-.dash-top{display:flex;align-items:baseline;gap:16px;margin-bottom:14px}
-.dash-top h3{font-size:24px}
+.adm-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface);margin-bottom:20px}
+.adm-tabs a{font:700 15px var(--display);color:var(--ink);text-decoration:none;padding:8px 20px;border-radius:999px}
+.adm-tabs a[aria-current]{background:var(--green);color:var(--on-green)}
+.dash-top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
 .dash-top .status{margin:0}
 .dash-top .mini{margin-left:auto}
-.dk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.dk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:28px}
 .dk div{background:var(--surface);border-radius:20px;padding:16px 18px;min-width:0}
 .dk b{display:block;font:800 30px/1.1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk small{font:600 17px var(--display);color:var(--ink-muted)}
 .dk span{display:block;margin-top:4px;font-size:13px;color:var(--ink-muted)}
 .dk .pos b{color:var(--green)}.dk .neg b{color:#B3261E}
-.dg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+.dh{font:800 20px var(--display);margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.dh::after{content:"";flex:1;height:2px;background:var(--line);border-radius:1px}
+.dg{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-bottom:28px}
 .dc{background:var(--surface);border-radius:20px;padding:18px 20px;min-width:0}
-.dc.w8{grid-column:span 8}.dc.w4{grid-column:span 4}.dc.w6{grid-column:span 6}
+.dc.w8{grid-column:span 8}.dc.w4{grid-column:span 4}.dc.w6{grid-column:span 6}.dc.w12{grid-column:span 12}
 .dc header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .dc h4{font:700 16px var(--display);margin:0}
 .dc .leg{display:flex;gap:14px;margin-left:auto;font-size:13px;color:var(--ink-muted)}
@@ -556,26 +556,60 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 .dc .seg button{font:700 13px var(--display);border:0;background:transparent;color:var(--ink);padding:3px 12px;border-radius:999px;cursor:pointer}
 .dc .seg button[aria-pressed=true]{background:var(--green);color:var(--on-green)}
 .dt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-.dt td{padding:7px 0;border-bottom:1px solid var(--line)}.dt td+td{text-align:right}
+.dt th{text-align:right;font:700 12px var(--display);color:var(--ink-muted);padding:0 0 6px}.dt th:first-child{text-align:left}
+.dt td{padding:7px 0;border-bottom:1px solid var(--line)}.dt td+td{text-align:right;padding-left:12px}
 .dt tr:last-child td{border-bottom:0}
 .dt .pos{color:var(--green);font-weight:700}.dt .neg{color:#B3261E;font-weight:700}
+.dt small{color:var(--ink-muted)}
 .dleeg{font-size:14px;color:var(--ink-muted);padding:18px 0}
+.dfiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.dfiles div{background:var(--surface);border-radius:20px;padding:16px 18px}
+.dfiles h4{font:700 14px var(--display);color:var(--ink-muted);margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em}
+.dfiles a{display:block;padding:6px 0;font-size:14px;font-weight:600;color:var(--green);text-decoration:none;border-bottom:1px solid var(--line)}
+.dfiles a:last-child{border-bottom:0}
+.dfiles a:hover{text-decoration:underline}
+.dfiles a::after{content:" ↗";color:var(--ink-muted);font-weight:400}
 .dash-mobiel{display:none}
-@media(max-width:1000px){.dash{display:none}.dash-mobiel{display:block;margin-bottom:20px}}
+@media(max-width:1000px){.dash{display:none}.dash-mobiel{display:block}}
 </style>
+<section class="band admin" id="overzicht" hidden><div class="wrap">
+<nav class="adm-tabs" aria-label="Leiding"><a href="#overzicht">Overzicht</a><a href="#beheer">Beheer</a></nav>
 <div class="dash" id="dash">
-<div class="dash-top"><h3>Dashboard</h3><span class="status" id="dashstat">Laden…</span><button class="mini" id="dashre" type="button">Vernieuwen</button></div>
+<div class="dash-top"><h2>Overzicht</h2><span class="status" id="dashstat">Laden…</span><button class="mini" id="dashre" type="button">Vernieuwen</button></div>
 <div class="dk" id="dk"></div>
+
+<h3 class="dh">Inschrijvingen</h3>
 <div class="dg">
 <div class="dc w8"><header><h4>Aanmeldingen door het jaar</h4><div class="leg" id="leg-curve"></div></header><div id="ch-curve"></div></div>
 <div class="dc w4"><header><h4>Kinderen per jaar</h4><div class="leg"><span><i style="background:var(--green)"></i>terug</span><span><i style="background:var(--jaar)"></i>nieuw</span></div></header><div id="ch-jaren"></div></div>
-<div class="dc w8"><header><h4>Begroot en echt</h4><div class="leg"><span><i style="background:var(--line)"></i>begroot</span><span><i style="background:var(--orange)"></i>echt</span></div><div class="seg" id="finjaar"></div></header><div id="ch-fin"></div></div>
-<div class="dc w4"><header><h4 id="t-geld">Geld leiding</h4></header><div id="tb-geld"></div></div>
-<div class="dc w6"><header><h4>Leukste onderdelen 2026</h4></header><div id="ch-leuk"></div></div>
-<div class="dc w6"><header><h4>Communicatie en vervoer 2026</h4><div class="leg"><span><i style="background:var(--green)"></i>top</span><span><i style="background:var(--jaar)"></i>prima</span><span><i style="background:var(--orange)"></i>kan beter</span></div></header><div id="ch-comm"></div></div>
+<div class="dc w4"><header><h4 id="t-shirts">T-shirts</h4></header><div id="ch-shirts"></div></div>
+<div class="dc w4"><header><h4>Leeftijden</h4><div class="leg" id="leg-leeftijd"></div></header><div id="ch-leeftijd"></div></div>
+<div class="dc w4"><header><h4 id="t-dagen">Aanwezig per dag</h4></header><div id="ch-dagen"></div></div>
 </div>
+
+<h3 class="dh">Geld</h3>
+<div class="dg">
+<div class="dc w8"><header><h4>Begroot en echt per onderdeel</h4><div class="leg"><span><i style="background:var(--line)"></i>begroot</span><span><i style="background:var(--orange)"></i>echt</span></div><div class="seg" id="finjaar"></div></header><div id="ch-fin"></div></div>
+<div class="dc w4"><header><h4 id="t-geld">Nog verrekenen</h4></header><div id="tb-geld"></div></div>
+<div class="dc w6"><header><h4 id="t-posten">Grootste verschillen met de begroting</h4></header><div id="tb-posten"></div></div>
+<div class="dc w6"><header><h4 id="t-voor">Uitgegeven per persoon of pas</h4></header><div id="ch-voor"></div></div>
 </div>
-<p class="status dash-mobiel">Het dashboard staat alleen op een computer.</p>
+
+<h3 class="dh">Ouders over 2026</h3>
+<div class="dg">
+<div class="dc w6"><header><h4>Leukste onderdelen</h4></header><div id="ch-leuk"></div></div>
+<div class="dc w6"><header><h4>Communicatie en vervoer</h4><div class="leg"><span><i style="background:var(--green)"></i>top</span><span><i style="background:var(--jaar)"></i>prima</span><span><i style="background:var(--orange)"></i>kan beter</span></div></header><div id="ch-comm"></div></div>
+</div>
+
+<h3 class="dh">Bestanden</h3>
+<div class="dfiles" id="dfiles"><p class="dleeg">Laden…</p></div>
+</div>
+<p class="status dash-mobiel">Het overzicht staat alleen op een computer.</p>
+</div></section>
+<section class="band admin" id="beheer" hidden><div class="wrap">
+<nav class="adm-tabs" aria-label="Leiding"><a href="#overzicht">Overzicht</a><a href="#beheer">Beheer</a></nav>
+<h2>Beheer: inschrijvingen</h2>
+<p class="lede">Alleen zichtbaar voor de Tennisweekleiding (eigenaar en bewerkers van deze pagina).</p>
 <div class="toolbar">
 <label>Inschrijving <select id="setmodus"><option value="open">Open</option><option value="wachtlijst">Alleen wachtlijst</option><option value="dicht">Gesloten</option></select></label>
 <label>Prijs per kind € <input type="number" id="setprijs" min="0" step="1"></label>
@@ -1227,9 +1261,15 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
     const k = ditJaar(), ing = k.filter(x => !x.wl), max = (typeof settings !== "undefined" && settings.max) || 0;
     const j = jaren(), nu = j.find(x => x.jaar === START.getFullYear());
     const f26 = dash && dash.financien[2026], f27 = dash && dash.financien[2027], tb = dash && dash.terugblik[2026];
+    const fams = (typeof all !== "undefined" ? all : []).filter(f => (f.data.status || "ingeschreven") !== "wachtlijst");
+    const prijs = (typeof settings !== "undefined" && settings.prijs) || 0;
+    const betaald = fams.filter(f => f.data.betaald).reduce((s, f) => s + (f.data.kinderen || []).length * prijs, 0);
+    const kidsIn = fams.flatMap(f => f.data.kinderen || []);
     const tiles = [
       ["Aangemeld " + START.getFullYear(), ing.length, max ? "/ " + max : "", max ? `${Math.max(0, max - ing.length)} plekken vrij` : ""],
-      ["Wachtlijst", k.filter(x => x.wl).length, "", ""],
+      ["Wachtlijst", k.filter(x => x.wl).length, "", "kinderen"],
+      ["Betaald", eur(betaald), "", `nog open ${eur(kidsIn.length * prijs - betaald)}`],
+      ["Woensdag slapen", kidsIn.filter(x => x.slapen === "ja").length, "", `${kidsIn.filter(x => x.slapen === "weet-niet").length} weet het nog niet`],
       ["Terugkomers", nu && nu.terug != null ? nu.terug : "–", "", ing.length ? "deden eerder mee" : "nog niemand aangemeld"],
       ["Resultaat 2026", f26 ? eur(f26.resultaat.echt) : "–", "", f26 ? "begroot " + eur(f26.resultaat.begroot) : "", f26 ? (f26.resultaat.echt >= 0 ? "pos" : "neg") : ""],
       ["Uitgaven " + START.getFullYear(), f27 ? eur(f27.uitgaven.echt) : "–", "", f27 ? "van " + eur(f27.uitgaven.begroot) + " begroot" : ""],
@@ -1291,7 +1331,7 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
     const jaren = Object.keys(dash.financien).map(Number).sort();
     if (!jaren.length) return leeg(box, "Financieel overzicht niet gevonden.");
     if (!finJaar || !jaren.includes(finJaar)) finJaar = jaren[0];
-    $d("finjaar").replaceChildren(...jaren.map(jr => { const b = document.createElement("button"); b.type = "button"; b.textContent = jr; b.setAttribute("aria-pressed", jr === finJaar); b.addEventListener("click", () => { finJaar = jr; fin(); geld(); }); return b; }));
+    $d("finjaar").replaceChildren(...jaren.map(jr => { const b = document.createElement("button"); b.type = "button"; b.textContent = jr; b.setAttribute("aria-pressed", jr === finJaar); b.addEventListener("click", () => { finJaar = jr; fin(); geld(); posten(); voor(); }); return b; }));
     const rows = dash.financien[finJaar].onderdelen;
     const H = 230, m = {t: 22, b: 24, l: 8};
     const [s, W] = svg(box, H), max = Math.max(1, ...rows.flatMap(r => [r.begroot, r.echt]));
@@ -1344,9 +1384,103 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
     });
   }
 
+
+  // Horizontale staven: rows [[label, waarde]]
+  const hbars = (box, rows, kleur, fmt = v => v, L = 150) => {
+    if (!rows.length) return leeg(box, "Nog geen gegevens.");
+    const H = rows.length * 26 + 4;
+    const [s, W] = svg(box, H), max = Math.max(1, ...rows.map(r => r[1]));
+    rows.forEach(([n, v], i) => {
+      const yy = i * 26 + 4, w = Math.max(0, v) / max * (W - L - 70);
+      s.append(el("text", {x: L - 10, y: yy + 13, "text-anchor": "end"}, n));
+      s.append(el("rect", {x: L, y: yy + 2, width: Math.max(v ? 3 : 0, w), height: 15, rx: 5, fill: kleur}));
+      s.append(el("text", {x: L + w + 6, y: yy + 14, class: "v"}, fmt(v)));
+    });
+  };
+  const kidsDitJaar = () => (typeof all !== "undefined" ? all : []).filter(f => (f.data.status || "ingeschreven") !== "wachtlijst").flatMap(f => f.data.kinderen || []);
+
+  function shirts() {
+    const box = $d("ch-shirts"), kids = kidsDitJaar(), jaar = START.getFullYear();
+    $d("t-shirts").textContent = `T-shirts bestellen ${jaar}`;
+    if (!kids.length) return leeg(box, "Komt vanzelf zodra er aanmeldingen zijn.");
+    hbars(box, (typeof SHIRTS !== "undefined" ? SHIRTS : []).map(m => [/\d/.test(m) ? "Maat " + m : m, kids.filter(k => k.shirt === m).length]), "var(--jaar)", v => v, 90);
+  }
+
+  function leeftijd() {
+    const box = $d("ch-leeftijd"), jaar = START.getFullYear();
+    const per = {};
+    (typeof archief !== "undefined" ? archief : []).filter(a => Number(a.jaar) >= jaar - 1).forEach(a => { per[a.jaar] = a.rijen.map(r => parseInt(String(r.leeftijd).match(/\d+/)?.[0])).filter(n => n > 3 && n < 18); });
+    const nu = kidsDitJaar().map(k => typeof ageAt === "function" ? ageAt(k.geboortedatum) : null).filter(n => n > 3 && n < 18);
+    if (nu.length) per[jaar] = nu;
+    const jaren = Object.keys(per).map(Number).sort();
+    const kleur = {[jaar - 1]: "var(--line)", [jaar]: "var(--green)"};
+    $d("leg-leeftijd").replaceChildren(...jaren.map(j => { const s = document.createElement("span"); const i = document.createElement("i"); i.style.background = kleur[j] || "var(--jaar)"; s.append(i, String(j)); return s; }));
+    if (!jaren.length) return leeg(box, "Archief laden…");
+    const ages = []; for (let a = 5; a <= 16; a++) ages.push(a);
+    const H = 190, m = {t: 18, b: 22};
+    const [s, W] = svg(box, H), g = W / ages.length, bw = Math.min(14, g / (jaren.length + 0.6));
+    const max = Math.max(1, ...jaren.flatMap(j => ages.map(a => per[j].filter(x => x === a).length)));
+    ages.forEach((a, i) => {
+      jaren.forEach((j, n) => {
+        const v = per[j].filter(x => x === a).length, h = v / max * (H - m.t - m.b);
+        const x0 = i * g + g / 2 - (jaren.length * bw) / 2 + n * bw;
+        if (v) s.append(el("rect", {x: x0, y: H - m.b - h, width: bw - 2, height: h, rx: 3, fill: kleur[j] || "var(--jaar)"}));
+      });
+      s.append(el("text", {x: i * g + g / 2, y: H - 6, "text-anchor": "middle"}, a));
+    });
+  }
+
+  function dagen() {
+    const box = $d("ch-dagen"), kids = kidsDitJaar();
+    $d("t-dagen").textContent = `Aanwezig per dag ${START.getFullYear()}`;
+    if (!kids.length) return leeg(box, "Komt vanzelf zodra er aanmeldingen zijn.");
+    hbars(box, (typeof DAYNAMES !== "undefined" ? DAYNAMES : []).map((d, j) => [d, kids.filter(k => !(k.afwezig || []).includes(DAYS[j])).length]), "var(--green)", v => v, 90);
+  }
+
+  function posten() {
+    const box = $d("tb-posten");
+    if (!dash) return leeg(box, "Laden…");
+    const f = dash.financien[finJaar || 2026];
+    if (!f || !f.posten) return leeg(box, "–");
+    $d("t-posten").textContent = `Grootste verschillen met de begroting ${finJaar}`;
+    const uit = f.posten.filter(p => p.groep !== "Inkomsten" && (p.echt || p.begroot)).map(p => ({...p, d: p.echt - p.begroot})).filter(p => p.echt && Math.abs(p.d) >= 1).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 7);
+    if (!uit.length) return leeg(box, "Nog geen uitgaven geboekt.");
+    const t = document.createElement("table"); t.className = "dt";
+    const hr = t.createTHead().insertRow(); ["Post", "Begroot", "Echt", "Verschil"].forEach(h => { const th = document.createElement("th"); th.textContent = h; hr.appendChild(th); });
+    const tb = t.createTBody();
+    uit.forEach(p => { const tr = tb.insertRow(); const c = tr.insertCell(); c.textContent = p.naam + " "; const sm = document.createElement("small"); sm.textContent = p.groep.toLowerCase(); c.appendChild(sm);
+      tr.insertCell().textContent = eur(p.begroot); tr.insertCell().textContent = eur(p.echt); const d = tr.insertCell(); d.textContent = (p.d > 0 ? "+" : "") + eur(p.d).replace("−", "-"); d.className = p.d > 0 ? "neg" : "pos"; });
+    box.replaceChildren(t);
+  }
+
+  function voor() {
+    const box = $d("ch-voor");
+    if (!dash) return leeg(box, "Laden…");
+    const f = dash.financien[finJaar || 2026];
+    $d("t-voor").textContent = `Uitgegeven per persoon of pas ${finJaar || ""}`;
+    if (!f) return leeg(box, "–");
+    hbars(box, f.perPersoon.map(p => [p.naam, p.totaal]), "var(--orange)", v => eur(v), 110);
+  }
+
+  function bestanden() {
+    const box = $d("dfiles");
+    if (!dash) return;
+    if (!dash.bestanden) return leeg(box, "–");
+    box.replaceChildren(...dash.bestanden.map(g => { const d = document.createElement("div"); const h = document.createElement("h4"); h.textContent = g.groep; d.appendChild(h);
+      g.items.forEach(([n, u]) => { if (!/^https:\/\//.test(u)) return; const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = n; d.appendChild(a); }); return d; }));
+  }
+
+  // Overzicht en Beheer los van elkaar
+  window.adminTab = t => {
+    const o = $d("overzicht"), b = $d("beheer"); if (!o || !b) return;
+    o.hidden = t !== "overzicht"; b.hidden = t !== "beheer";
+    document.querySelectorAll('.adm-tabs a, .top nav a[href="#overzicht"], .top nav a[href="#beheer"]').forEach(a => a.toggleAttribute("aria-current", a.getAttribute("href") === "#" + t));
+    if (t === "overzicht") window.renderDash();
+  };
+
   window.renderDash = () => {
-    if (!$d("dash") || getComputedStyle($d("dash")).display === "none") return;
-    kpis(); curve(); jarenChart(); fin(); geld(); leuk(); comm();
+    if (!$d("dash") || !$d("dash").offsetParent) return;
+    kpis(); curve(); jarenChart(); shirts(); leeftijd(); dagen(); fin(); geld(); posten(); voor(); leuk(); comm(); bestanden();
   };
   window.loadDash = async () => {
     $d("dashstat").textContent = "Laden…"; window.renderDash();
@@ -1359,9 +1493,10 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
   let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(window.renderDash, 150); });
 })();
 function openAdmin() {
-  $("beheer").hidden = false;
   const nav = document.querySelector(".top nav > div");
-  if (!nav.querySelector('[href="#beheer"]')) { const a = document.createElement("a"); a.href = "#beheer"; a.textContent = "Beheer"; nav.appendChild(a); }
+  for (const [h, t] of [["#overzicht", "Overzicht"], ["#beheer", "Beheer"]]) if (!nav.querySelector(`[href="${h}"]`)) { const a = document.createElement("a"); a.href = h; a.textContent = t; nav.appendChild(a); }
+  window.adminTab(location.hash === "#overzicht" ? "overzicht" : "beheer");
+  addEventListener("hashchange", () => { if (location.hash === "#overzicht" || location.hash === "#beheer") window.adminTab(location.hash.slice(1)); });
   daysToEditor(); teamToEditor(); renderAdmin(); window.loadDash?.();
   store.app().then(l => { $("setapp").value = l || ""; }).catch(() => {});
   store.archief().then(a => { archief = (a || []).filter(x => x && x.jaar && Array.isArray(x.rijen)).map(x => ({...x, jaar: Number(x.jaar)})); renderArchief(); window.renderDash?.(); }).catch(() => { $("asum").textContent = "Archief laden mislukt."; });
