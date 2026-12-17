@@ -298,7 +298,9 @@ function mailTekst_(html) {
 
 /* ===== Aandachtspunten van de leiding (actie "punten", "punt_opslaan", "punt_verwijderen") =====
  * Staan in de tab "Aandachtspunten" van deze sheet, zodat je ze daar ook kunt lezen. */
-const PUNT_GEBIEDEN = ["Geld", "Inschrijvingen", "Week", "Ouders", "Algemeen"];
+const PUNT_GEBIEDEN = ["Geld", "Inschrijvingen", "Week", "Ouders", "Evaluatie", "Algemeen"];
+// Evaluatie 2026: uit het evaluatiedocument, de terugblik van ouders en het geld (eenmalig toegevoegd)
+const PUNT_EVALUATIE = ["Max 50 kinderen: eerst 4 weken alleen leden", "Stickers", "Eigen rekening voor de Tennisweek", "Megafoon of microfoon", "Fruit houden", "Geen Sanka meer", "Donderdagavond ook banen bezetten", "Geen film meer", "Soraja meenemen", "Ophalen overzichtelijker voor ouders", "Vervoer naar uitjes beter regelen", "Kleinere groepen met vaste leiding", "Bonnen meteen scannen", "Beginsaldo noteren bij de start"];
 const PUNT_START = [
   ["Huidig saldo invullen", "Geld"], ["Datum HTC-bijdrage checken", "Geld"], ["5 nabetalers checken", "Geld"],
   ["Bon Gossimijne (€ 221,50): wel of niet?", "Geld"], ["Clubrekening: wanneer betaald?", "Geld"],
@@ -307,6 +309,12 @@ function puntenBlad_() {
   const nieuw = !SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Aandachtspunten");
   const sh = blad_("Aandachtspunten", ["id", "punt", "gebied", "klaar", "gemaakt op", "klaar op"]);
   if (nieuw) PUNT_START.forEach(([t, g], i) => sh.appendRow(["p" + (Date.now() + i), t, g, false, new Date(), ""]));
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty("PUNT_EVAL_2026")) {
+    const t0 = Date.now(), nu = new Date();
+    sh.getRange(sh.getLastRow() + 1, 1, PUNT_EVALUATIE.length, 6).setValues(PUNT_EVALUATIE.map((t, i) => ["e" + (t0 + i), t, "Evaluatie", false, nu, ""]));
+    props.setProperty("PUNT_EVAL_2026", "ja");
+  }
   return sh;
 }
 function leesPunten_() {
@@ -361,6 +369,7 @@ function dashboard_() {
     catch (e) { uit.fouten.push("Aanmeldingen " + j); }
   });
   uit.bestanden = DASH_BESTANDEN;
+  uit.scanUrl = PropertiesService.getScriptProperties().getProperty("SCAN_URL") || "";
   try { uit.punten = leesPunten_(); } catch (e) { uit.fouten.push("Aandachtspunten"); }
   return uit;
 }
