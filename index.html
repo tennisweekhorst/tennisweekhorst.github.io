@@ -68,6 +68,11 @@ html{scroll-padding-top:80px;scroll-behavior:smooth}
 .top nav>div{display:flex;flex-wrap:wrap;gap:4px 18px}
 .top nav a{color:var(--on-green);text-decoration:none;font-weight:600;font-size:15px;padding:6px 0}
 .top nav a:hover{text-decoration:underline}
+.nav-leiding{display:flex;align-items:center;gap:4px;margin-left:6px;padding-left:14px;position:relative}
+.nav-leiding::before{content:"";position:absolute;left:0;top:50%;width:4px;height:22px;margin-top:-11px;border-radius:4px;background:var(--zon)}
+.top nav .nav-leiding a{padding:5px 13px;border-radius:999px;transition:background .15s,color .15s,transform .15s}
+.top nav .nav-leiding a:hover{text-decoration:none;background:color-mix(in srgb,var(--zon) 28%,transparent);transform:translateY(-1px)}
+.top nav .nav-leiding a[aria-current]{background:var(--zon);color:#10302E}
 .menuknop{display:none}
 @media(max-width:700px){
 .top .wrap{row-gap:0;padding-block:8px}
@@ -81,6 +86,9 @@ html{scroll-padding-top:80px;scroll-behavior:smooth}
 .top nav>div{visibility:hidden;transition:visibility 0s .3s}.top.open nav>div{visibility:visible;transition:none}
 .top nav a{font-size:18px;padding:12px 4px;border-top:1px solid color-mix(in srgb,var(--on-green) 18%,transparent)}
 .top nav a:first-child{margin-top:4px}
+.nav-leiding{flex-direction:column;align-items:stretch;margin:8px 0 6px;padding:10px 0 0;gap:6px}
+.nav-leiding::before{left:0;top:0;width:44px;height:4px;margin:0}
+.top nav .nav-leiding a{border-top:0;padding:10px 14px;font-size:17px}
 }
 </style>
 <header class="top"><div class="wrap">
@@ -534,6 +542,12 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 .dash-top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
 .dash-top .status{margin:0}
 .dash-top .mini{margin-left:auto}
+.dash-top .editie{display:inline-flex;border:2px solid var(--line);border-radius:999px;padding:2px}
+.dash-top .editie button{font:800 15px var(--display);border:0;background:transparent;color:var(--ink);padding:5px 16px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.dash-top .editie button:hover{background:var(--line)}
+.dash-top .editie button[aria-pressed=true]{background:var(--green);color:var(--on-green)}
+.dk div{animation:dkin .35s ease both}.dk div:nth-child(2){animation-delay:.03s}.dk div:nth-child(3){animation-delay:.06s}.dk div:nth-child(4){animation-delay:.09s}.dk div:nth-child(5){animation-delay:.12s}.dk div:nth-child(6){animation-delay:.15s}.dk div:nth-child(7){animation-delay:.18s}.dk div:nth-child(8){animation-delay:.21s}
+@keyframes dkin{from{opacity:0;transform:translateY(8px)}}.dk.stil div{animation:none}
 .dk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:28px}
 .dk div{background:var(--surface);border-radius:20px;padding:16px 18px;min-width:0}
 .dk b{display:block;font:800 30px/1.1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -587,7 +601,7 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 <section class="band admin" id="overzicht" hidden><div class="wrap">
 <nav class="adm-tabs" aria-label="Leiding"><a href="#overzicht">Overzicht</a><a href="#beheer">Beheer</a></nav>
 <div class="dash" id="dash">
-<div class="dash-top"><h2>Overzicht</h2><span class="status" id="dashstat">Laden…</span><button class="mini" id="dashre" type="button">Vernieuwen</button></div>
+<div class="dash-top"><h2>Overzicht</h2><div class="seg editie" id="editie" role="group" aria-label="Editie"></div><span class="status" id="dashstat">Laden…</span><button class="mini" id="dashre" type="button">Vernieuwen</button></div>
 <div class="dk" id="dk"></div>
 
 <h3 class="dh" id="dh-punten">Aandachtspunten <span class="dbadge" id="pt-tel"></span></h3>
@@ -1280,7 +1294,40 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
     });
   };
 
+  let editie = null, editieAnim = false;
+  try { editie = Number(localStorage.getItem("tw-editie")) || null; } catch {}
+  function editieKnoppen() {
+    const nu = START.getFullYear(), lijst = [nu, nu - 1];
+    if (!lijst.includes(editie)) editie = nu;
+    $d("editie").replaceChildren(...lijst.map(jr => { const b = document.createElement("button"); b.type = "button"; b.textContent = jr; b.setAttribute("aria-pressed", jr === editie);
+      b.title = jr === nu ? "Deze editie" : "Vorige editie";
+      b.onclick = () => { if (editie === jr) return; editie = jr; editieAnim = true; try { localStorage.setItem("tw-editie", jr); } catch {}
+        if (dash && dash.financien[jr]) finJaar = jr; window.renderDash(); }; return b; }));
+  }
+  // Getallen even laten optellen bij het wisselen van editie
+  const telOp = b => { const tn = b.firstChild; if (!tn || tn.nodeType !== 3) return; const m = tn.textContent.match(/^(\D*)([\d.]+)(,\d+)?(.*)$/); if (!m || m[3]) return;
+    const doel = Number(m[2].replace(/\./g, "")); if (!doel) return; const t0 = performance.now();
+    const stap = t => { const f = Math.min(1, (t - t0) / 500), v = Math.round(doel * (1 - Math.pow(1 - f, 3)));
+      tn.textContent = m[1] + v.toLocaleString("nl-NL") + m[4]; if (f < 1) requestAnimationFrame(stap); }; requestAnimationFrame(stap); };
+  function kpisVorig(jr) {
+    const f = dash && dash.financien[jr], p = f && f.pot, tb = dash && dash.terugblik[jr];
+    const j = jaren().find(x => x.jaar === jr);
+    const ink = p && p.inschrijfgeld != null ? p.inschrijfgeld : f && f.posten ? (f.posten.find(x => /^inschrijfgeld$/i.test(x.naam)) || {}).echt : null;
+    return [
+      ["Kinderen " + jr, j ? j.n : "–", "", j && j.terug != null ? `${j.n - j.terug} nieuw` : "uit het archief"],
+      ["Terugkomers", j && j.terug != null ? j.terug : "–", "", j && j.n ? Math.round(100 * (j.terug || 0) / j.n) + "% deed eerder mee" : ""],
+      ["Inschrijfgeld", ink != null ? eur(ink) : "–", "", "binnen op de rekening"],
+      ["Ouders " + jr, tb && tb.gemiddeld != null ? tb.gemiddeld.toLocaleString("nl-NL") : "–", tb ? "/ 10" : "", tb ? `${tb.terug} van ${tb.reacties} komt terug` : ""],
+      ["Pot " + jr, p ? eur(p.verwacht) : "–", "", p ? "als alles betaald is" : "", p ? "pos" : ""],
+      ["Winst van de week", p ? eur(p.winst) : f ? eur(f.resultaat.echt) : "–", "", "zonder geld van vorig jaar", p ? (p.winst >= 0 ? "pos" : "neg") : ""],
+      ["Uitgaven " + jr, f ? eur(f.uitgaven.echt) : "–", "", f ? "van " + eur(f.uitgaven.begroot) + " begroot" : ""],
+      ["Nog te betalen", p ? eur(p.nogAf) : "–", "", p ? p.betalers.filter(x => !x.af && x.bedrag).length + " personen en passen" : "", p && p.nogAf ? "neg" : ""],
+    ];
+  }
+
   function kpis() {
+    editieKnoppen();
+    if (editie !== START.getFullYear()) return tegels(kpisVorig(editie));
     const k = ditJaar(), ing = k.filter(x => !x.wl), max = (typeof settings !== "undefined" && settings.max) || 0;
     const j = jaren(), nu = j.find(x => x.jaar === START.getFullYear());
     const f26 = dash && dash.financien[2026], f27 = dash && dash.financien[2027], tb = dash && dash.terugblik[2026];
@@ -1299,6 +1346,11 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
       ["Uitgaven " + START.getFullYear(), f27 ? eur(f27.uitgaven.echt) : "–", "", f27 ? "van " + eur(f27.uitgaven.begroot) + " begroot" : ""],
       ["Ouders 2026", tb && tb.gemiddeld != null ? tb.gemiddeld.toLocaleString("nl-NL") : "–", tb ? "/ 10" : "", tb ? `${tb.terug} van ${tb.reacties} komt terug` : ""],
     ];
+    tegels(tiles);
+  }
+  function tegels(tiles) {
+    const anim = editieAnim; editieAnim = false;
+    $d("dk").classList.toggle("stil", !anim);
     $d("dk").replaceChildren(...tiles.map(([l, v, s, sub, cls]) => {
       const d = document.createElement("div"); if (cls) d.className = cls;
       const naar = /^(pot|resultaat|uitgaven)/i.test(l) ? "Geld" : /^ouders/i.test(l) ? "Ouders" : "Inschrijvingen";
@@ -1306,7 +1358,7 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
       const sp = document.createElement("span"); sp.textContent = l; sp.style.marginTop = "0";
       const b = document.createElement("b"); b.textContent = v; if (s) { const sm = document.createElement("small"); sm.textContent = " " + s; b.appendChild(sm); }
       const u = document.createElement("span"); u.textContent = sub;
-      d.append(sp, b, u); return d;
+      d.append(sp, b, u); if (anim) telOp(b); return d;
     }));
   }
 
@@ -1618,7 +1670,9 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
 })();
 function openAdmin() {
   const nav = document.querySelector(".top nav > div");
-  for (const [h, t] of [["#overzicht", "Overzicht"], ["#beheer", "Beheer"]]) if (!nav.querySelector(`[href="${h}"]`)) { const a = document.createElement("a"); a.href = h; a.textContent = t; nav.appendChild(a); }
+  let groep = nav.querySelector(".nav-leiding");
+  if (!groep) { groep = document.createElement("span"); groep.className = "nav-leiding"; groep.setAttribute("aria-label", "Leiding"); nav.appendChild(groep); }
+  for (const [h, t] of [["#overzicht", "Overzicht"], ["#beheer", "Beheer"]]) if (!nav.querySelector(`[href="${h}"]`)) { const a = document.createElement("a"); a.href = h; a.textContent = t; groep.appendChild(a); }
   window.adminTab(location.hash === "#overzicht" ? "overzicht" : "beheer");
   addEventListener("hashchange", () => { if (location.hash === "#overzicht" || location.hash === "#beheer") window.adminTab(location.hash.slice(1)); });
   daysToEditor(); teamToEditor(); renderAdmin(); window.loadDash?.();
