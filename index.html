@@ -562,7 +562,18 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 .dt .pos{color:var(--green);font-weight:700}.dt .neg{color:#B3261E;font-weight:700}
 .dt small{color:var(--ink-muted)}
 .dleeg{font-size:14px;color:var(--ink-muted);padding:18px 0}
-.dopen{margin:0;padding-left:18px;font-size:14px;line-height:1.5}.dopen li{padding:3px 0}
+.dbadge{font:700 12px var(--display);background:var(--orange);color:#fff;border-radius:999px;padding:2px 9px;cursor:pointer}.dbadge:empty{display:none}
+.pt-seg{margin-left:0!important}
+.pt-form{display:flex;gap:8px;margin:4px 0 10px}#pt-form input{flex:1 1 auto;width:auto;min-width:0;margin:0}#pt-form select{flex:0 0 170px;width:170px;margin:0}#pt-form button{flex:none;margin:0}.pt-form input,.pt-form select{font:inherit;font-size:14px;padding:7px 10px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.pt-lijst{list-style:none;margin:0;padding:0;columns:2;column-gap:28px}
+.pt-lijst li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);break-inside:avoid;font-size:14px}
+.pt-lijst input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);flex:none;cursor:pointer}
+.pt-lijst .t{flex:1;min-width:0;outline:0;border-radius:6px;padding:1px 4px;cursor:text}.pt-lijst .t:focus{background:var(--line)}
+.pt-lijst .klaar .t{text-decoration:line-through;color:var(--ink-muted)}
+.pt-lijst small{font:700 11px var(--display);color:var(--ink-muted);text-transform:uppercase;letter-spacing:.04em}
+.pt-lijst .x{border:0;background:transparent;color:var(--ink-muted);font-size:18px;line-height:1;cursor:pointer;padding:0 4px;opacity:0}.pt-lijst li:hover .x{opacity:1}
+.pt-lijst.kort{columns:1}
+.dk div[data-naar]{cursor:pointer;transition:transform .12s}.dk div[data-naar]:hover{transform:translateY(-2px)}
 .dfiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .dfiles div{background:var(--surface);border-radius:20px;padding:16px 18px}
 .dfiles h4{font:700 14px var(--display);color:var(--ink-muted);margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em}
@@ -579,7 +590,14 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 <div class="dash-top"><h2>Overzicht</h2><span class="status" id="dashstat">Laden…</span><button class="mini" id="dashre" type="button">Vernieuwen</button></div>
 <div class="dk" id="dk"></div>
 
-<h3 class="dh">Inschrijvingen</h3>
+<h3 class="dh" id="dh-punten">Aandachtspunten <span class="dbadge" id="pt-tel"></span></h3>
+<div class="dg">
+<div class="dc w12"><header><div class="seg pt-seg" id="pt-filter"></div><button class="mini" id="pt-klaarknop" type="button"></button></header>
+<form class="pt-form" id="pt-form"><input id="pt-in" maxlength="140" placeholder="Nieuw punt, bijvoorbeeld: shirts bestellen" autocomplete="off"><select id="pt-geb"></select><button class="mini" type="submit">Toevoegen</button></form>
+<ul class="pt-lijst" id="pt-lijst"><li class="dleeg">Laden…</li></ul></div>
+</div>
+
+<h3 class="dh" data-gebied="Inschrijvingen">Inschrijvingen</h3>
 <div class="dg">
 <div class="dc w8"><header><h4>Aanmeldingen door het jaar</h4><div class="leg" id="leg-curve"></div></header><div id="ch-curve"></div></div>
 <div class="dc w4"><header><h4>Kinderen per jaar</h4><div class="leg"><span><i style="background:var(--green)"></i>terug</span><span><i style="background:var(--jaar)"></i>nieuw</span></div></header><div id="ch-jaren"></div></div>
@@ -588,19 +606,19 @@ table.list tr.fam td{background:var(--jaar-soft);font-weight:600}
 <div class="dc w4"><header><h4 id="t-dagen">Aanwezig per dag</h4></header><div id="ch-dagen"></div></div>
 </div>
 
-<h3 class="dh">Geld</h3>
+<h3 class="dh" data-gebied="Geld">Geld</h3>
 <div class="dg">
 <div class="dc w8"><header><h4>Stand van de pot 2026</h4><div class="leg"><span><i style="background:var(--green)"></i>erbij</span><span><i style="background:var(--orange)"></i>eraf</span><span><i style="background:var(--jaar)"></i>stand</span></div></header><div id="ch-pot"></div></div>
 <div class="dc w4"><header><h4>Pot in cijfers</h4></header><div id="tb-pot"></div></div>
 <div class="dc w6"><header><h4>Nog van de rekening af</h4></header><div id="tb-nogaf"></div></div>
-<div class="dc w6"><header><h4>Open punten</h4></header><div id="tb-open"></div></div>
+<div class="dc w6"><header><h4>Aandachtspunten geld</h4></header><div id="tb-open"></div></div>
 <div class="dc w8"><header><h4>Begroot en echt per onderdeel</h4><div class="leg"><span><i style="background:var(--line)"></i>begroot</span><span><i style="background:var(--orange)"></i>echt</span></div><div class="seg" id="finjaar"></div></header><div id="ch-fin"></div></div>
 <div class="dc w4"><header><h4 id="t-geld">Nog verrekenen</h4></header><div id="tb-geld"></div></div>
 <div class="dc w6"><header><h4 id="t-posten">Grootste verschillen met de begroting</h4></header><div id="tb-posten"></div></div>
 <div class="dc w6"><header><h4 id="t-voor">Uitgegeven per persoon of pas</h4></header><div id="ch-voor"></div></div>
 </div>
 
-<h3 class="dh">Ouders over 2026</h3>
+<h3 class="dh" data-gebied="Ouders">Ouders over 2026</h3>
 <div class="dg">
 <div class="dc w6"><header><h4>Leukste onderdelen</h4></header><div id="ch-leuk"></div></div>
 <div class="dc w6"><header><h4>Communicatie en vervoer</h4><div class="leg"><span><i style="background:var(--green)"></i>top</span><span><i style="background:var(--jaar)"></i>prima</span><span><i style="background:var(--orange)"></i>kan beter</span></div></header><div id="ch-comm"></div></div>
@@ -1283,6 +1301,8 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
     ];
     $d("dk").replaceChildren(...tiles.map(([l, v, s, sub, cls]) => {
       const d = document.createElement("div"); if (cls) d.className = cls;
+      const naar = /^(pot|resultaat|uitgaven)/i.test(l) ? "Geld" : /^ouders/i.test(l) ? "Ouders" : "Inschrijvingen";
+      d.dataset.naar = naar; d.title = "Naar " + naar.toLowerCase(); d.onclick = () => document.querySelector(`#dash h3[data-gebied="${naar}"]`).scrollIntoView({behavior: "smooth"});
       const sp = document.createElement("span"); sp.textContent = l; sp.style.marginTop = "0";
       const b = document.createElement("b"); b.textContent = v; if (s) { const sm = document.createElement("small"); sm.textContent = " " + s; b.appendChild(sm); }
       const u = document.createElement("span"); u.textContent = sub;
@@ -1352,10 +1372,10 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
   }
 
   function pot() {
-    const b1 = $d("ch-pot"), b2 = $d("tb-pot"), b3 = $d("tb-nogaf"), b4 = $d("tb-open");
-    if (!dash) { [b1, b2, b3, b4].forEach(b => leeg(b, "Laden…")); return; }
+    const b1 = $d("ch-pot"), b2 = $d("tb-pot"), b3 = $d("tb-nogaf");
+    if (!dash) { [b1, b2, b3].forEach(b => leeg(b, "Laden…")); return; }
     const p = dash.financien[2026] && dash.financien[2026].pot;
-    if (!p) { [b1, b2, b3, b4].forEach(b => leeg(b, "–")); return; }
+    if (!p) { [b1, b2, b3].forEach(b => leeg(b, "–")); return; }
     // Waterval: van beginsaldo naar verwachte pot
     const stappen = [
       ["Begin 2 juli", p.beginsaldo, "stand"], ["Inschrijfgeld binnen", p.bij, "plus"], ["Gepind", p.af, "min"],
@@ -1369,7 +1389,7 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
     s.append(el("line", {x1: 0, x2: W, y1: y(0), y2: y(0), stroke: "var(--line)"}));
     pts.forEach((x, i) => {
       const cx = (i + 0.5) * g, kl = x.k === "stand" ? "var(--jaar)" : x.k === "plus" ? "var(--green)" : "var(--orange)";
-      s.append(el("rect", {x: cx - bw / 2, y: y(x.hi), width: bw, height: Math.max(2, y(x.lo) - y(x.hi)), rx: 5, fill: kl}));
+      const rc = el("rect", {x: cx - bw / 2, y: y(x.hi), width: bw, height: Math.max(2, y(x.lo) - y(x.hi)), rx: 5, fill: kl}); rc.append(el("title", {}, x.n + ": " + eur2(x.v))); s.append(rc);
       s.append(el("text", {x: cx, y: y(x.hi) - 6, "text-anchor": "middle", class: "v"}, (x.k === "plus" ? "+" : "") + eur(x.v)));
       const w = x.n.split(" "), mid = Math.ceil(w.length / 2);
       s.append(el("text", {x: cx, y: H - 22, "text-anchor": "middle"}, w.slice(0, mid).join(" ")));
@@ -1393,10 +1413,61 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
     if (!open.length) leeg(b3, "Alles is betaald.");
     else { open.forEach(x => { const tr = t2.insertRow(); tr.insertCell().textContent = x.naam; tr.insertCell().textContent = eur2(x.bedrag); });
       const tr = t2.insertRow(); const c = tr.insertCell(); c.innerHTML = "<b>Totaal</b>"; const td = tr.insertCell(); td.textContent = eur2(p.nogAf); td.className = "neg"; b3.replaceChildren(t2); }
-    // Open punten
-    if (!p.open.length) leeg(b4, "Geen open punten.");
-    else { const ul = document.createElement("ul"); ul.className = "dopen"; p.open.forEach(x => { const li = document.createElement("li"); li.textContent = x; ul.appendChild(li); }); b4.replaceChildren(ul); }
   }
+
+  // Aandachtspunten: samen bijhouden en afvinken
+  const GEBIEDEN = ["Geld", "Inschrijvingen", "Week", "Ouders", "Algemeen"];
+  let ptFilter = "Alles", ptKlaar = false;
+  const ptBewaar = async (actie, extra) => {
+    try { const r = await post(Object.assign({actie, sleutel}, extra)); dash.punten = r.punten; }
+    catch (e) { $d("dashstat").textContent = "Opslaan mislukt: " + e.message; }
+    punten();
+  };
+  function ptItem(p, metGebied) {
+    const li = document.createElement("li"); if (p.klaar) li.className = "klaar";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = p.klaar; cb.title = p.klaar ? "Weer openzetten" : "Afvinken";
+    cb.onchange = () => { p.klaar = cb.checked; punten(); ptBewaar("punt_opslaan", {punt: p}); };
+    const t = document.createElement("span"); t.className = "t"; t.textContent = p.tekst; t.contentEditable = "true"; t.spellcheck = false; t.title = "Klik om aan te passen";
+    t.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); t.blur(); } if (e.key === "Escape") { t.textContent = p.tekst; t.blur(); } };
+    t.onblur = () => { const n = t.textContent.trim(); if (n && n !== p.tekst) { p.tekst = n; ptBewaar("punt_opslaan", {punt: p}); } else t.textContent = p.tekst; };
+    li.append(cb, t);
+    if (metGebied) { const sm = document.createElement("small"); sm.textContent = p.gebied; li.append(sm); }
+    const x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×"; x.title = "Verwijderen"; x.setAttribute("aria-label", "Verwijderen");
+    x.onclick = () => { dash.punten = dash.punten.filter(q => q.id !== p.id); punten(); ptBewaar("punt_verwijderen", {id: p.id}); };
+    li.append(x); return li;
+  }
+  function punten() {
+    const lijst = $d("pt-lijst"); if (!lijst) return;
+    const alle = dash && dash.punten;
+    if (!alle) { lijst.innerHTML = '<li class="dleeg">' + (dash ? "–" : "Laden…") + "</li>"; return; }
+    const open = alle.filter(p => !p.klaar);
+    $d("pt-tel").textContent = open.length ? open.length + " open" : "";
+    // filterknoppen met aantallen
+    $d("pt-filter").replaceChildren(...["Alles", ...GEBIEDEN].map(g => { const n = g === "Alles" ? open.length : open.filter(p => p.gebied === g).length;
+      if (g !== "Alles" && !n && g !== ptFilter) return null;
+      const b = document.createElement("button"); b.type = "button"; b.textContent = g + (n ? " " + n : ""); b.setAttribute("aria-pressed", g === ptFilter);
+      b.onclick = () => { ptFilter = g; if (g !== "Alles") $d("pt-geb").value = g; punten(); }; return b; }).filter(Boolean));
+    const klaar = alle.filter(p => p.klaar && (ptFilter === "Alles" || p.gebied === ptFilter));
+    $d("pt-klaarknop").textContent = klaar.length ? (ptKlaar ? "Afgevinkt verbergen" : `Afgevinkt (${klaar.length})`) : "";
+    $d("pt-klaarknop").hidden = !klaar.length;
+    const zicht = alle.filter(p => (ptFilter === "Alles" || p.gebied === ptFilter) && (ptKlaar || !p.klaar)).sort((a, b) => a.klaar - b.klaar);
+    if (!zicht.length) lijst.innerHTML = '<li class="dleeg">Niets open. Mooi zo.</li>';
+    else lijst.replaceChildren(...zicht.map(p => ptItem(p, ptFilter === "Alles")));
+    // kleine lijst bij Geld
+    const g = $d("tb-open");
+    if (g) { const gp = open.filter(p => p.gebied === "Geld"); if (!gp.length) leeg(g, "Geen open punten.");
+      else { const ul = document.createElement("ul"); ul.className = "pt-lijst kort"; ul.replaceChildren(...gp.map(p => ptItem(p, false))); g.replaceChildren(ul); } }
+    // tellers achter de kopjes
+    document.querySelectorAll("#dash h3.dh[data-gebied]").forEach(h => { let b = h.querySelector(".dbadge");
+      if (!b) { b = document.createElement("span"); b.className = "dbadge"; b.title = "Naar de aandachtspunten"; h.append(b);
+        b.onclick = () => { ptFilter = h.dataset.gebied; punten(); $d("dh-punten").scrollIntoView({behavior: "smooth"}); }; }
+      const n = open.filter(p => p.gebied === h.dataset.gebied).length; b.textContent = n ? n + " open" : ""; });
+  }
+  $d("pt-geb").replaceChildren(...GEBIEDEN.map(g => new Option(g, g)));
+  $d("pt-klaarknop").onclick = () => { ptKlaar = !ptKlaar; punten(); };
+  $d("pt-form").onsubmit = e => { e.preventDefault(); const t = $d("pt-in").value.trim(); if (!t || !dash) return;
+    const p = {tekst: t, gebied: $d("pt-geb").value, klaar: false};
+    dash.punten = [{...p, id: "nieuw"}, ...(dash.punten || [])]; $d("pt-in").value = ""; punten(); ptBewaar("punt_opslaan", {punt: p}); };
 
   function geld() {
     const box = $d("tb-geld");
@@ -1533,7 +1604,7 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
 
   window.renderDash = () => {
     if (!$d("dash") || !$d("dash").offsetParent) return;
-    kpis(); curve(); jarenChart(); shirts(); leeftijd(); dagen(); pot(); fin(); geld(); posten(); voor(); leuk(); comm(); bestanden();
+    kpis(); curve(); jarenChart(); shirts(); leeftijd(); dagen(); punten(); pot(); fin(); geld(); posten(); voor(); leuk(); comm(); bestanden();
   };
   window.loadDash = async () => {
     $d("dashstat").textContent = "Laden…"; window.renderDash();
