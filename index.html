@@ -1566,7 +1566,10 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
   function geldKaart() {
     const box = $d("gk"), files = $d("gk-files"); if (!box) return;
     if (!dash) { box.innerHTML = '<li class="dleeg">Laden…</li>'; return; }
-    const jr = dash.financien[editie] ? editie : finJaar, f = dash.financien[jr], p = f && f.pot;
+    // Bon scannen ook in de menubalk (ook op de telefoon)
+    const groep = document.querySelector(".top .nav-leiding");
+    if (groep && dash.scanUrl && !groep.querySelector(".scan")) { const a = document.createElement("a"); a.className = "scan"; a.href = dash.scanUrl; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Bon scannen"; groep.append(a); }
+    const nu = START.getFullYear(), jr = [editie, finJaar, nu, nu - 1].find(j => j && dash.financien[j]), f = jr && dash.financien[jr], p = f && f.pot;
     $d("gk-jaar").textContent = jr || "";
     const scan = $d("gk-scan"); scan.hidden = !dash.scanUrl; if (dash.scanUrl) scan.href = dash.scanUrl;
     if (!f) { box.innerHTML = '<li class="dleeg">Geen financieel overzicht gevonden.</li>'; return; }
@@ -1583,9 +1586,6 @@ $("resetprog").addEventListener("click", () => { programma = DEFAULT_DAYS; daysT
     const rol = n => /\(oud\)/.test(n) ? ["niet meer gebruiken", "oud"] : /excel/i.test(n) ? ["oud, met wachtwoord", "oud"] : /map\)/.test(n) ? ["foto's van bonnen", ""] : /^Financieel overzicht/.test(n) ? ["gebruik dit", "ja"] : ["", ""];
     files.replaceChildren(...geld.map(([n, u]) => { const [r, c] = rol(n), li = document.createElement("li"); if (c) li.className = c;
       const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = n; if (r) { const i = document.createElement("i"); i.textContent = r; a.append(i); } li.append(a); return li; }));
-    // Bon scannen ook in de menubalk
-    const groep = document.querySelector(".top .nav-leiding");
-    if (groep && dash.scanUrl && !groep.querySelector(".scan")) { const a = document.createElement("a"); a.className = "scan"; a.href = dash.scanUrl; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Bon scannen"; groep.append(a); }
   }
 
   // Snelle notitie: overal te openen, komt in de aandachtspunten
