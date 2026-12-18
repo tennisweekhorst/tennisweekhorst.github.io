@@ -114,7 +114,59 @@ function isLeiding_(sleutel) {
 
 /* Openbaar: instellingen en programma voor de site */
 function doGet(e) {
-  return json_({ ok: true, instellingen: leesInstelling_("site", STANDAARD), programma: leesInstelling_("programma", null), team: leesInstelling_("team", null) });
+  let reviews = [];
+  try { reviews = publiekeReviews_(); } catch (err) {}
+  return json_({ ok: true, instellingen: leesInstelling_("site", STANDAARD), programma: leesInstelling_("programma", null), team: leesInstelling_("team", null), reviews: reviews });
+}
+
+/* ===== Reviews van ouders (uit het Terugblik-formulier) =====
+ * Alleen reviews waarbij de ouder "Ja" koos bij "Mag je review op de website?".
+ * "Ja, anoniem" of geen naam wordt "Een ouder". De leiding kan er een uitzetten in Beheer. */
+const REVIEWS_MAX = 6;
+function alleReviews_() {
+  const uit = [];
+  Object.keys(DASH_BRONNEN.terugblik).forEach(jaar => {
+    const rijen = SpreadsheetApp.openById(DASH_BRONNEN.terugblik[jaar]).getSheets()[0].getDataRange().getValues();
+    const kop = rijen.shift().map(k => String(k).toLowerCase());
+    const kol = t => kop.findIndex(k => k.indexOf(t) >= 0);
+    const kTijd = 0, kTekst = kol("jouw review"), kMag = kol("mag je review"), kNaam = kol("welke naam"), kCijfer = kol("cijfer");
+    if (kTekst < 0 || kMag < 0) return;
+    rijen.forEach(r => {
+      const tekst = String(r[kTekst] || "").trim(), mag = String(r[kMag] || "").trim();
+      if (!tekst) return;
+      const t = r[kTijd] instanceof Date ? r[kTijd] : new Date(r[kTijd]);
+      const naam = /anoniem/i.test(mag) ? "" : String(kNaam >= 0 ? r[kNaam] || "" : "").trim();
+      uit.push({
+        id: jaar + "-" + (isNaN(t) ? String(r[kTijd]) : t.getTime()),
+        jaar: Number(jaar), datum: isNaN(t) ? "" : Utilities.formatDate(t, "Europe/Amsterdam", "yyyy-MM-dd"),
+        tekst: tekst.slice(0, 600), naam: (naam || "Een ouder").slice(0, 60),
+        cijfer: kCijfer >= 0 ? Number(r[kCijfer]) || null : null,
+        toestemming: /^ja/i.test(mag), anoniem: /anoniem/i.test(mag),
+      });
+    });
+  });
+  return uit.sort((a, b) => b.datum.localeCompare(a.datum));
+}
+function publiekeReviews_() {
+  const cache = CacheService.getScriptCache(), c = cache.get("reviews");
+  if (c) return JSON.parse(c);
+  const uit = verborgenFilter_(alleReviews_()).filter(r => r.toestemming && !r.verborgen).slice(0, REVIEWS_MAX)
+    .map(r => ({ id: r.id, jaar: r.jaar, tekst: r.tekst, naam: r.naam }));
+  cache.put("reviews", JSON.stringify(uit), 600);
+  return uit;
+}
+function verborgenFilter_(lijst) {
+  const weg = leesInstelling_("reviews_verborgen", []) || [];
+  return lijst.map(r => Object.assign(r, { verborgen: weg.indexOf(r.id) >= 0 }));
+}
+
+/* ===== Gedetailleerde dagplanning (alleen voor de leiding) ===== */
+const PLANNING_MAX = 45000; // past ruim in één cel (max 50.000 tekens)
+function planningOpslaan_(planning) {
+  const tekst = JSON.stringify(planning || null);
+  if (tekst.length > PLANNING_MAX) return { ok: false, fout: "De planning is te groot om op te slaan. Maak teksten wat korter." };
+  schrijfInstelling_("planning", planning);
+  return { ok: true };
 }
 
 function doPost(e) {
@@ -149,6 +201,14 @@ function doPost(e) {
       case "punten": return json_({ ok: true, punten: leesPunten_() });
       case "punt_opslaan": return json_({ ok: true, punten: puntOpslaan_(b.punt) });
       case "punt_verwijderen": return json_({ ok: true, punten: puntVerwijderen_(b.id) });
+      case "planning": return json_({ ok: true, planning: leesInstelling_("planning", null) });
+      case "planning_opslaan": return json_(planningOpslaan_(b.planning));
+      case "reviews": return json_({ ok: true, reviews: verborgenFilter_(alleReviews_()) });
+      case "reviews_verbergen": {
+        schrijfInstelling_("reviews_verborgen", (Array.isArray(b.ids) ? b.ids : []).map(String).slice(0, 200));
+        CacheService.getScriptCache().remove("reviews");
+        return json_({ ok: true, reviews: verborgenFilter_(alleReviews_()) });
+      }
     }
     return json_({ ok: false, fout: "Onbekende actie." });
   } catch (err) {
