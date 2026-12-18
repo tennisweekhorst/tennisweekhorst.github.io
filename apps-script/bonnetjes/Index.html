@@ -13,7 +13,7 @@
 --ink:light-dark(#10302E,#EEF4F3);--muted:light-dark(#4F5F5E,#A9BAB8);
 --green:light-dark(#005B56,#3FB3A9);--on-green:light-dark(#FFFFFF,#0F1E1D);
 --orange:light-dark(#F26F00,#FF8A2B);--on-orange:light-dark(#10302E,#0F1E1D);--orange-text:light-dark(#B54F00,#FF9F4D);
---jaar:light-dark(#0B6E8A,#4CC3DB);--on-jaar:light-dark(#FFFFFF,#0F1E1D);--jaar-soft:light-dark(#DDF1F5,#123A44);--zon:#F2B705;
+--jaar:light-dark(#8A6100,#E8B84A);--on-jaar:light-dark(#FFFFFF,#0F1E1D);--jaar-soft:light-dark(#FBF1D6,#3A2E12);--zon:#F2B705;
 --display:"Work Sans",system-ui,sans-serif;--sans:"Open Sans",system-ui,sans-serif;--r-md:12px;--r-lg:20px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -25,39 +25,41 @@ button,input,select,textarea{font:inherit;color:inherit}
 .label{font:700 13px/16px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="https://tennisweekhorst.nl/thema.css"><!-- jaarkleur: komt uit thema.css van de website -->
 </head>
 <body>
 
 <style>
-header{background:var(--jaar);color:var(--on-jaar);position:relative;overflow:hidden}
-header .wrap{padding-top:22px;padding-bottom:46px;position:relative;z-index:1}
-header .club{font:800 15px var(--display);color:var(--on-jaar);opacity:.9}
-header h1{font-size:34px;font-weight:800;margin-top:6px}
-header p{margin:6px 0 0;opacity:.92}
-header svg{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:40px}
-.mode{display:inline-block;margin-top:10px;background:var(--zon);color:#10302E;border-radius:6px;padding:0 8px;font:700 13px/22px var(--display)}
+.top{background:light-dark(#005B56,#0B3F3B);color:#fff;position:sticky;top:0;z-index:6}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.logo{font:800 20px var(--display);color:#fff;text-decoration:none;margin-right:auto}
+.logo span{color:var(--zon)}
+.top .chip{font:700 13px var(--display);background:var(--zon);color:#10302E;border-radius:999px;padding:3px 12px}
+.kop{background:var(--alt);padding:26px 0 24px;margin-bottom:22px}
+.kop h1{font-size:clamp(32px,8vw,40px);font-weight:800}
+.kop p{margin:8px 0 0;color:var(--muted);max-width:44ch}
+.kop .streep{display:block;width:56px;height:6px;border-radius:3px;background:var(--orange);margin-bottom:14px}
+.mode{display:inline-block;margin-top:12px;background:var(--zon);color:#10302E;border-radius:6px;padding:0 8px;font:700 13px/22px var(--display)}
 </style>
-<header>
-  <div class="wrap">
-    <div class="club">HTC Horst · Tennisweek 2027</div>
-    <h1>Bonnetje scannen</h1>
-    <p>Foto maken, post kiezen, klaar. Het geld komt terug zodra de bon is gecontroleerd.</p>
-    <span class="mode" id="mode" hidden>Voorbeeld: er wordt niets echt opgeslagen</span>
-  </div>
-  <svg viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C60 6 110 38 200 22 S330 6 400 20 V40 H0Z" fill="var(--surface)"/></svg>
-</header>
+<header class="top"><div class="wrap"><a class="logo" href="https://tennisweekhorst.nl" target="_top">Tennisweek <span>Horst</span></a><span class="chip">Leiding</span></div></header>
+<section class="kop"><div class="wrap">
+  <span class="streep" aria-hidden="true"></span>
+  <h1>Bonnetje scannen</h1>
+  <p>Foto maken, post kiezen, klaar. Het geld komt terug zodra de bon is gecontroleerd.</p>
+  <span class="mode" id="mode" hidden>Voorbeeld: er wordt niets echt opgeslagen</span>
+</div></section>
 
 <style>
 main{display:flex;flex-direction:column;gap:22px;padding-bottom:40px}
 .card{background:var(--alt);border-radius:var(--r-lg);padding:18px;display:flex;flex-direction:column;gap:12px}
 .card h2{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
-.num{flex:none;width:28px;height:28px;border-radius:999px;background:var(--jaar);color:var(--on-jaar);display:grid;place-items:center;font:800 15px var(--display)}
+.num{flex:none;width:28px;height:28px;border-radius:999px;background:var(--orange);color:var(--on-orange);display:grid;place-items:center;font:800 15px var(--display)}
 .done .num{background:var(--green);color:var(--on-green)}
 .people{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px;scroll-snap-type:x mandatory}
 .person{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px;cursor:pointer;width:72px}
-.av{width:58px;height:58px;border-radius:999px;display:grid;place-items:center;background:var(--jaar-soft);color:var(--jaar);font:800 22px var(--display);border:3px solid transparent;transition:transform .15s}
+.av{width:58px;height:58px;border-radius:999px;display:grid;place-items:center;background:var(--jaar-soft);color:var(--ink);font:800 22px var(--display);border:3px solid transparent;transition:transform .15s}
 .person span{font-size:13px;font-weight:600;white-space:nowrap}
-.person[aria-pressed=true] .av{border-color:var(--jaar);background:var(--jaar);color:var(--on-jaar);transform:scale(1.06)}
+.person[aria-pressed=true] .av{border-color:var(--green);background:var(--green);color:var(--on-green);transform:scale(1.06)}
 .person.pas .av{font-size:13px;letter-spacing:.02em}
 </style>
 <main class="wrap">
@@ -68,16 +70,16 @@ main{display:flex;flex-direction:column;gap:22px;padding-bottom:40px}
 </section>
 
 <style>
-.drop{position:relative;border:2px dashed var(--jaar);background:var(--jaar-soft);border-radius:var(--r-lg);min-height:200px;display:grid;place-items:center;text-align:center;padding:20px;overflow:hidden;cursor:pointer}
+.drop{position:relative;border:2px dashed var(--green);background:var(--jaar-soft);border-radius:var(--r-lg);min-height:200px;display:grid;place-items:center;text-align:center;padding:20px;overflow:hidden;cursor:pointer}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.drop strong{display:block;font:800 22px var(--display);color:var(--jaar);margin-top:8px}
+.drop strong{display:block;font:800 22px var(--display);color:var(--green);margin-top:8px}
 .drop small{color:var(--muted);font-size:14px}
-.cam{width:64px;height:64px;border-radius:999px;background:var(--jaar);display:grid;place-items:center;margin:0 auto}
+.cam{width:64px;height:64px;border-radius:999px;background:var(--green);display:grid;place-items:center;margin:0 auto}
 .cam svg{width:30px;height:30px}
 .shot{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:center}
 .shot img{width:92px;height:122px;object-fit:cover;border-radius:12px;background:var(--line)}
 .bar{height:10px;border-radius:999px;background:var(--surface);overflow:hidden;margin-top:8px}
-.bar i{display:block;height:100%;width:0;background:var(--jaar);border-radius:999px;transition:width .3s}
+.bar i{display:block;height:100%;width:0;background:var(--green);border-radius:999px;transition:width .3s}
 .linkbtn{background:none;border:0;padding:6px 0;color:var(--orange-text);font-weight:700;cursor:pointer;text-decoration:underline;font-size:14px}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap}
 .thumbs img{width:44px;height:58px;object-fit:cover;border-radius:8px}
@@ -87,7 +89,7 @@ main{display:flex;flex-direction:column;gap:22px;padding-bottom:40px}
   <label class="drop" id="drop">
     <input type="file" id="file" accept="image/*" capture="environment" aria-label="Maak een foto van de bon">
     <div>
-      <div class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="var(--on-jaar)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+      <div class="cam"><svg viewBox="0 0 24 24" fill="none" stroke="var(--on-green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
       <strong>Scan je bon</strong>
       <small>Leg hem plat, goed licht, hele bon in beeld</small>
     </div>
@@ -109,7 +111,7 @@ main{display:flex;flex-direction:column;gap:22px;padding-bottom:40px}
 .fields .full{grid-column:1/-1}
 .f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;color:var(--muted)}
 .f input,.f textarea{font-size:16px;font-weight:400;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:var(--r-md);padding:11px 12px;width:100%}
-.f input:focus{border-color:var(--jaar);outline:none}
+.f input:focus{border-color:var(--green);outline:none}
 .money{position:relative}
 .money input{font:800 30px var(--display);padding-left:40px;color:var(--ink)}
 .money b{position:absolute;left:14px;top:50%;transform:translateY(-50%);font:800 26px var(--display);color:var(--muted)}
@@ -128,8 +130,8 @@ main{display:flex;flex-direction:column;gap:22px;padding-bottom:40px}
 
 <style>
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-.day{flex:none;border:2px solid var(--jaar);background:var(--surface);color:var(--jaar);border-radius:999px;padding:8px 16px;font:700 15px var(--display);cursor:pointer;min-height:44px}
-.day[aria-pressed=true]{background:var(--jaar);color:var(--on-jaar)}
+.day{flex:none;border:2px solid var(--green);background:var(--surface);color:var(--green);border-radius:999px;padding:8px 16px;font:700 15px var(--display);cursor:pointer;min-height:44px}
+.day[aria-pressed=true]{background:var(--green);color:var(--on-green)}
 .posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .post{text-align:left;border:2px solid var(--line);background:var(--surface);border-radius:var(--r-md);padding:12px;cursor:pointer;font-weight:600;min-height:52px;line-height:1.25}
 .post[aria-pressed=true]{border-color:var(--green);background:var(--green);color:var(--on-green)}

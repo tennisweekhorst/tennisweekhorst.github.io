@@ -55,6 +55,7 @@ html{scroll-padding-top:80px;scroll-behavior:smooth}
 .rv.lift.in{transform:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
+<link rel="stylesheet" href="thema.css"><!-- jaarkleur: pas het thema aan in thema.css -->
 <script>if (/(^|\.)tennisweekhorst\.nl$/.test(location.hostname)) { const gc = document.createElement("script"); gc.async = true; gc.src = "https://gc.zgo.at/count.js"; gc.dataset.goatcounter = "https://tennisweekhorst.goatcounter.com/count"; document.head.appendChild(gc); }</script>
 </head>
 <body>
@@ -1104,7 +1105,7 @@ function showAlbum() {
 /* ---------- confetti bij inschrijven ---------- */
 function confetti() {
   if (still) return;
-  const cols = ["#F2B705", "#F26F00", "#005B56", "#C2185B", "#8A6100", "#ffffff"];
+  const cols = ["#F2B705", "#F26F00", "#005B56", "#C2185B", "var(--jaar)", "#ffffff"];
   const box = document.createElement("div"); box.className = "confetti-burst"; box.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 90; i++) {
     const p = document.createElement("i");

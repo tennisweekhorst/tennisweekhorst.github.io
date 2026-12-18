@@ -1,0 +1,20 @@
+/* Thema van de Tennisweek Horst: de jaarkleur.
+   Eén plek voor de hele huisstijl. Dit bestand wordt gebruikt door
+   - de website (tennisweekhorst.nl)
+   - de bon-app voor de leiding (Apps Script "Bonnetjes Tennisweek 2027")
+   Pas je hier de kleuren aan, dan volgt alles vanzelf.
+
+   Clubkleuren (groen #005B56 en oranje #F26F00) staan hier bewust niet in: die veranderen nooit.
+
+   Het thema van een nieuwe editie blijft geheim tot de maandagochtend van de Tennisweek.
+   Tot die tijd staat hier het thema van vorig jaar. Op maandag: vervang de drie kleuren
+   hieronder door die van het nieuwe thema. Eisen: witte tekst op --jaar minstens 4,5:1,
+   en duidelijk anders dan het clubgroen en -oranje.
+
+   Huidig thema: Jubileum (50ste Tennisweek, 2026), jubileumgoud. */
+:root {
+  --thema-naam: "Jubileum";
+  --jaar: light-dark(#8A6100, #E8B84A);       /* jaarkleur: accenten, dagkaarten, shirt */
+  --on-jaar: light-dark(#FFFFFF, #0F1E1D);    /* tekst op een jaarkleur-vlak */
+  --jaar-soft: light-dark(#FBF1D6, #3A2E12);  /* zacht vlak in de jaarkleur (reviews, scanvak) */
+}
